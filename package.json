@@ -7,7 +7,8 @@
     "frontend",
     "packages/types",
     "packages/picross",
-    "packages/utils"
+    "packages/utils",
+    "packages/flashish"
   ],
   "trustedDependencies": [
     "@parcel/watcher",
