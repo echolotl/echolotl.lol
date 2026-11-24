@@ -3,7 +3,7 @@ import { rateLimit } from "elysia-rate-limit";
 import { DAILY_TIME_ZONE, FIRST_GAME_DATE } from "@echolotl/picross/daily";
 import { getDateKey } from "@echolotl/utils/calendar";
 import { getDailyPuzzle } from "./service";
-import { Logger } from "../util/logger";
+import { Logger } from "@echolotl/logger";
 
 function validDate(key: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
