@@ -5,6 +5,7 @@ import { addUtcDays, getDateKey } from "@echolotl/utils/calendar";
 export type PicrossGameStats = Omit<PicrossGame, "palette" | "solution"> & {
   gaveUp?: boolean;
   puzzleId: string;
+  completedOn?: string;
 };
 
 export type PicrossSave = {
@@ -50,7 +51,7 @@ export function getPicrossStreak(
     cursor = addUtcDays(cursor, -1);
   } else if (endStats.gaveUp) {
     return 0;
-  } else if (!endStats.isCompleted) {
+  } else if (!endStats.isCompleted || endStats.completedOn !== dateKey) {
     cursor = addUtcDays(cursor, -1);
   }
 
@@ -60,7 +61,7 @@ export function getPicrossStreak(
     if (key < FIRST_GAME_DATE) break;
 
     const stats = save.history[key];
-    if (!stats?.isCompleted || stats.gaveUp) break;
+    if (!stats?.isCompleted || stats.gaveUp || stats.completedOn !== key) break;
 
     count++;
     cursor = addUtcDays(cursor, -1);
@@ -104,7 +105,12 @@ export function persistPicrossSave(
   puzzleId: string,
   gaveUp: boolean,
   counted: PicrossSaveCounters,
+  playedOn: string,
 ) {
+  const previous = save.history[dateKey];
+  let completedOn =
+    previous?.puzzleId === puzzleId ? previous.completedOn : undefined;
+
   // Totals are only credited with progress made since the last persist.
   save.totalMoves += current.moves - counted.moves;
   counted.moves = current.moves;
@@ -113,6 +119,7 @@ export function persistPicrossSave(
   if (current.isCompleted && !gaveUp && !counted.win) {
     save.totalWins++;
     counted.win = true;
+    completedOn = playedOn;
   }
 
   save.lastPlayed = dateKey;
@@ -126,6 +133,7 @@ export function persistPicrossSave(
     hintsUsed: current.hintsUsed,
     secondsElapsed: current.secondsElapsed,
     gaveUp,
+    completedOn,
   };
 
   writePicrossSave(save);

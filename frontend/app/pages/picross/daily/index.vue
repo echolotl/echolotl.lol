@@ -71,7 +71,7 @@
       </button>
     </div>
     <div v-if="game?.isCompleted" class="completion-stats">
-      <div class="completion-stat">
+      <div v-if="isToday()" class="completion-stat">
         <div class="completion-stat-value lotl-font">
           <Icon icon="streak" size="24px" />
           <span>{{ completionStreak }}</span>
@@ -200,6 +200,7 @@ function persist() {
     puzzleId.value,
     gaveUp.value,
     counted,
+    getDateKey(new Date(Date.now() + clockOffset), DAILY_TIME_ZONE),
   );
 }
 
@@ -307,6 +308,10 @@ function copyWin() {
   Nautilus' Picross #${puzzleNumber.value} [${game.value.size.width}x${game.value.size.height}] ${gaveUp.value ? "❌" : "👑"}\n⬜ ${game.value.moves}\n💡 ${game.value.hintsUsed}\n🕒 ${formatTime(game.value.secondsElapsed)}\n\nhttps://echolotl.lol/picross/daily
   `.trim();
   navigator.clipboard.writeText(text);
+}
+
+function isToday() {
+  return getDateKey(new Date(), DAILY_TIME_ZONE) === observedDay;
 }
 
 onMounted(() => {
