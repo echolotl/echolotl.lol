@@ -9,10 +9,9 @@
       Hey! Throughout this privacy policy there will be the use of "I" or "me",
       meaning <b>echolotl</b>, the owner and operator of echolotl.lol. This
       policy explains what information I collect, why I use it, and what you can
-      do about it. I try to collect only what is needed to run and improve the
-      site, and to satiate my curiosity and enjoyment of statistics. This policy
-      applies to echolotl.lol and its related services, and I'll try to be as
-      transparent as possible.
+      do about it. This policy applies to echolotl.lol and its related services,
+      and I'll try to be as transparent as possible. I wrote this for fun, but I
+      actually do not collect anything I don't need.
     </p>
     <br />
     <p style="color: var(--text-secondary)">
@@ -118,46 +117,16 @@
       site, I don't know.
     </p>
 
-    <h3>Information saved in your browser</h3>
+    <h2>Who receives the your information</h2>
     <p>
-      The site saves your theme preference, Picross daily game progress and
-      statistics, and
-      <span style="color: var(--text-secondary)"
-        >(if you have chosen to remember it)</span
-      >
-      your age-confirmation preference in your browser's local storage. This
-      information stays on your device and is not sent to my backend by these
-      features. Refer to your browser's documentation for how to clear local
-      storage. Clearing it may reset these preferences or erase saved game
-      progress.
-    </p>
-
-    <h2>How I use information</h2>
-    <ul>
-      <li>To provide sign-in, keep sessions working, and display profiles.</li>
-      <li>To publish, edit, delete, and display comments and replies.</li>
-      <li>To protect, troubleshoot, and maintain the site and its services.</li>
-      <li>To understand general site traffic and improve the site.</li>
-      <li>To send notifications about account and comment activity.</li>
-      <li>To comply with legal obligations and respond to privacy requests.</li>
-    </ul>
-    <p>
-      I do not sell personal information or use it for advertising. I do not use
-      it to make decisions about you in ways that have legal or similarly
-      significant effects.
-    </p>
-
-    <h2>Who receives information</h2>
-    <p>
-      I use service providers to operate the site. The frontend, backend, and
-      self-hosted analytics are hosted on Railway, as mentioned previously.
-      These providers may process information such as network requests and logs
-      as needed to provide their services. Discord receives information when you
+      I use service providers to operate the site. This frontend, the backend,
+      and other services are hosted on Railway, as mentioned previously. These
+      providers may process information such as network requests and logs as
+      needed to provide their services. Discord receives information when you
       sign in, when the site requests your authorized profile, and when comment
       or account notifications are sent to my private Discord channel. Your
       browser also contacts Discord's image content delivery network when it
-      loads a Discord avatar. Those providers handle information under their own
-      privacy policies.
+      loads a Discord avatar, and it isn't stored by the site.
     </p>
     <br />
     <p>
@@ -166,7 +135,7 @@
       protect the service, or when required by law.
       <span style="color: var(--orange)"
         >I do not control copies made by other people or by third-party
-        services.</span
+        services, like the Wayback Machine.</span
       >
     </p>
 
@@ -180,12 +149,13 @@
         Comments are kept until deleted by you. A deleted comment's text is
         hidden on the site but, as noted above, remains in the database.
         Comments remain associated with the site account ID if you delete your
-        account, but your Discord info is removed.
+        account, but your Discord info is removed. Making a new account will
+        create a new site account ID even if you use the same Discord account.
       </li>
       <li>
-        Copies of notifications sent to Discord are subject to Discord's
-        retention and deletion, which I do not control. You should read their
-        privacy policy for that information.
+        I have a webhook in a private Discord channel that receives
+        notifications for new comments, replies, and edits, which are stored
+        until Discord blows up or I delete the channel.
       </li>
       <li>
         Session cookies expire after 30 days, and analytics data is retained
@@ -193,8 +163,8 @@
       </li>
     </ul>
     <p>
-      If you want a comment removed from the database or have another deletion
-      request, contact me at
+      If you want a comment or something else removed from the database or have
+      another deletion request, contact me at
       <a href="mailto:echolotl@echolotl.lol" class="link"
         >echolotl@echolotl.lol</a
       >. I will review the request and make reasonable efforts to fulfill it.
@@ -202,7 +172,7 @@
 
     <h2>Security and changes</h2>
     <p>
-      While I try to use reasonable safeguards for the information I maintain,
+      While I try to use reasonable safeguards for the information I store,
       there's a reason why I only collect primarily useless data if something
       were to happen.
     </p>
