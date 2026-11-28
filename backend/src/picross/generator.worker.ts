@@ -1,17 +1,19 @@
 import { getHints } from "@echolotl/picross";
 import { generateSolvableSolution } from "@echolotl/picross/solver";
 import { savePicrossPuzzle } from "@echolotl/picross/file";
+import { mulberry32 } from "@echolotl/picross/daily";
 
-self.onmessage = () => {
+self.onmessage = (event: MessageEvent<string>) => {
   try {
-    const side = () => 5 + Math.floor(Math.random() * 16);
+    const random = mulberry32(event.data);
+    const side = () => 5 + Math.floor(random() * 16);
     const size = { width: side(), height: side() };
     const solution = generateSolvableSolution(
       size,
       getHints,
       300,
       5000,
-      Math.random,
+      random,
       true,
     );
     const now = new Date().toISOString();

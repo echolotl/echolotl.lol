@@ -27,7 +27,7 @@ async function readPuzzle(path: string): Promise<Uint8Array | null> {
   }
 }
 
-function generatePuzzle(): Promise<Uint8Array> {
+function generatePuzzle(date: string): Promise<Uint8Array> {
   if (generating) return Promise.reject(new Error("Puzzle generator is busy"));
   generating = true;
   return new Promise((resolve, reject) => {
@@ -44,11 +44,11 @@ function generatePuzzle(): Promise<Uint8Array> {
     worker.onmessage = (event: MessageEvent<{ bytes?: Uint8Array; error?: string }>) =>
       finish(event.data.error ? new Error(event.data.error) : undefined, event.data.bytes);
     worker.onerror = (event) => finish(new Error(event.message));
-    worker.postMessage(null);
+    worker.postMessage(date);
   });
 }
 
-async function createOrRead(path: string): Promise<Uint8Array> {
+async function createOrRead(path: string, date: string): Promise<Uint8Array> {
   const existing = await readPuzzle(path);
   if (existing) return existing;
 
@@ -56,7 +56,7 @@ async function createOrRead(path: string): Promise<Uint8Array> {
   if (!dateFile) throw new Error("Invalid puzzle path");
   const curatedDirectory = process.env.PICROSS_CURATED_DIR ?? "./puzzles";
   const curated = await readPuzzle(join(curatedDirectory, dateFile));
-  const bytes = curated ?? await generatePuzzle();
+  const bytes = curated ?? await generatePuzzle(date);
   loadPicrossPuzzle(bytes);
   const temporary = `${path}.${randomUUID()}.tmp`;
   try {
@@ -94,7 +94,7 @@ export async function getDailyPuzzle(date: string): Promise<Uint8Array> {
   if (existing) return existing;
   let task = pending.get(path);
   if (!task) {
-    task = createOrRead(path);
+    task = createOrRead(path, date);
     pending.set(path, task);
     void task.then(
       () => pending.delete(path),

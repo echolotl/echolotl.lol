@@ -1,5 +1,8 @@
 <template>
-  <PicrossPage :subtitle="subtitle" :accent="theme ? '#26a4ad' : '#38d9e4'">
+  <PicrossPage
+    :subtitle="`Puzzle #${puzzleNumber}`"
+    :accent="theme ? '#26a4ad' : '#38d9e4'"
+  >
     <PicrossGrid v-if="game" ref="grid" :game="game" :locked="!started">
       <template #board-overlay>
         <div
@@ -181,10 +184,6 @@ const timeTillNextGameDisplay = computed(() => {
 
 const puzzleNumber = computed(() =>
   dateKey.value ? daysBetweenDateKeys(FIRST_GAME_DATE, dateKey.value) : null,
-);
-
-const subtitle = computed(() =>
-  puzzleNumber.value !== null ? `Puzzle #${puzzleNumber.value}` : null,
 );
 
 const completionStreak = computed(() => {
@@ -374,7 +373,7 @@ useSeoMeta({
   cursor: pointer;
   user-select: none;
   color: var(--primary);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   @include color-text-stroke(var(--surface), 6px);
 
   &:focus-visible {
