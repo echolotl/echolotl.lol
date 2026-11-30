@@ -2,7 +2,7 @@
   <div class="privacy-policy">
     <h1>echolotl.lol Privacy Policy</h1>
     <div style="color: var(--text-secondary)">
-      Last updated <b>November 28, 2026</b>
+      Last updated <b>November 29, 2026</b>
     </div>
     <hr />
     <p>
@@ -104,7 +104,7 @@
       if you have chosen anonymous mode. I would hope it's common sense, but
       please do not post private information on some random person's personal
       website, and see the
-      <NuxtLink to="/tos" class="link">Terms of Service</NuxtLink>
+      <NuxtLink to="/rules" class="link">Site Rules</NuxtLink>
       for more details.
     </p>
     <br />

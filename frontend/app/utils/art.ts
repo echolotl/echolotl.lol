@@ -120,3 +120,59 @@ export function isEcholotlArtwork(artwork: Art): boolean {
     !artwork.artist || artwork.artist.name.trim().toLowerCase() === "echolotl"
   );
 }
+
+export function calculateMasonry(
+  containerWidth: number,
+  aspectRatios: number[],
+) {
+  const columns = Math.max(
+    1,
+    Math.floor(
+      (containerWidth + MASONRY_COLUMN_GAP) /
+        (MASONRY_MINIMUM_COLUMN_WIDTH + MASONRY_COLUMN_GAP),
+    ),
+  );
+  const width = (containerWidth - MASONRY_COLUMN_GAP * (columns - 1)) / columns;
+  const columnHeights = Array<number>(columns).fill(0);
+  const cells: { width: string; transform: string }[] = [];
+  let previousRowHadSpacer = false;
+
+  while (cells.length < aspectRatios.length) {
+    const remaining = aspectRatios.length - cells.length;
+    let rowColumns = columnHeights.map((_, column) => column);
+    let hasSpacer = false;
+
+    if (remaining < columns) {
+      rowColumns = rowColumns
+        .sort((a, b) => columnHeights[a]! - columnHeights[b]! || a - b)
+        .slice(0, remaining)
+        .sort((a, b) => a - b);
+    } else if (
+      columns >= 3 &&
+      !previousRowHadSpacer &&
+      Math.max(...columnHeights) - Math.min(...columnHeights) > width * 1.5
+    ) {
+      const tallestColumn = columnHeights.indexOf(Math.max(...columnHeights));
+      rowColumns = rowColumns.filter((column) => column !== tallestColumn);
+      hasSpacer = true;
+    }
+
+    for (const column of rowColumns) {
+      const top = columnHeights[column]!;
+      cells.push({
+        width: `${width}px`,
+        transform: `translate(${column * (width + MASONRY_COLUMN_GAP)}px, ${top}px)`,
+      });
+      columnHeights[column] =
+        top +
+        Math.ceil(width * aspectRatios[cells.length - 1]!) +
+        MASONRY_COLUMN_GAP;
+    }
+    previousRowHadSpacer = hasSpacer;
+  }
+
+  return {
+    cells,
+    height: Math.max(0, Math.max(...columnHeights) - MASONRY_COLUMN_GAP),
+  };
+}

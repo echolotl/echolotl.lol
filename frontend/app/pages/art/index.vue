@@ -214,7 +214,10 @@
       </div>
     </div>
 
-    <ArtGrid :artworks="filteredArtworks" show-metadata show-character-badge />
+    <ArtGrid
+      :artworks="filteredArtworks"
+      show-metadata
+      show-character-badge />
     <SplashText />
     <AgeGateModal v-model="ageGateOpen" @confirm="filters.nsfw = true" />
   </div>

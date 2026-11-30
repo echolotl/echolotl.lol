@@ -5,21 +5,6 @@ import { Logger } from "../../logger";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { context } from "./context";
-import type { ThumbnailAnchor } from "../../../types";
-
-const THUMBNAIL_SIZE = 300;
-
-const thumbnailAnchorPositions: Record<ThumbnailAnchor, sharp.Gravity> = {
-  "top-left": "northwest",
-  top: "north",
-  "top-right": "northeast",
-  left: "west",
-  center: "centre",
-  right: "east",
-  "bottom-left": "southwest",
-  bottom: "south",
-  "bottom-right": "southeast",
-};
 
 export async function validateImage(filePath: string): Promise<boolean> {
   if (!fs.existsSync(filePath)) {
@@ -86,16 +71,11 @@ export async function copyImage(
 export async function generateThumbnail(
   imagePath: string,
   thumbnailPath: string,
-  thumbnailAnchor: ThumbnailAnchor = "center",
 ): Promise<void> {
-  const thumbnailDir = path.dirname(thumbnailPath);
-  fs.mkdirSync(thumbnailDir, { recursive: true });
-
+  fs.mkdirSync(path.dirname(thumbnailPath), { recursive: true });
   await sharp(imagePath)
-    .resize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, {
-      fit: "cover",
-      position: thumbnailAnchorPositions[thumbnailAnchor],
-    })
-    .webp({ quality: 100 })
+    .rotate()
+    .resize(600, 1800, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 85 })
     .toFile(thumbnailPath);
 }

@@ -1,11 +1,11 @@
 <template>
-  <div class="terms-of-service">
-    <h1>echolotl.lol Terms of Service</h1>
+  <div class="rules">
+    <h1>echolotl.lol Site Rules</h1>
     <p>WIP</p>
   </div>
 </template>
 <style scoped>
-.terms-of-service {
+.rules {
   width: 100%;
   max-width: 50em;
   margin: 0 auto;

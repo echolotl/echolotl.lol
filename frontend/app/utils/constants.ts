@@ -116,6 +116,9 @@ export const initializeBoardColors = (force: boolean = false): BoardColors => {
   return BOARD_COLORS;
 };
 
+const MASONRY_COLUMN_GAP = 16;
+const MASONRY_MINIMUM_COLUMN_WIDTH = 180;
+
 export {
   TILE_SIZE,
   PAINT_DOT_SIZE,
@@ -140,5 +143,7 @@ export {
   MAX_PALETTE_SIZE,
   MAX_COLOR_BYTES,
   FILE_EXTENSION,
+  MASONRY_COLUMN_GAP,
+  MASONRY_MINIMUM_COLUMN_WIDTH,
 };
 //#endregion PICROSS CONSTANTS

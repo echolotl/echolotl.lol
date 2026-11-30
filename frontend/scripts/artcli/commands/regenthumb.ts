@@ -2,43 +2,14 @@ import { Logger } from "../../logger";
 import { exit } from "../utils/cli";
 import { generateThumbnail } from "../utils/image";
 import { context } from "../utils/context";
-import { formatYaml, getAllArts } from "../utils/art";
+import { formatYaml } from "../utils/art";
 import * as fs from "fs";
 import * as path from "path";
 import { load } from "js-yaml";
 import { pushToRemote } from "../utils/git";
-import type { ThumbnailAnchor } from "../../../types";
+import sharp from "sharp";
 
 const extensions = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
-
-let thumbnailDataMap = new Map<string, ThumbnailMetadata>();
-
-type ThumbnailMetadata = {
-  thumbnail_anchor?: ThumbnailAnchor;
-};
-
-function buildThumbnailMetadata(): void {
-  const arts = getAllArts();
-  for (const art of arts) {
-    const images = Array.isArray(art.images) ? art.images : [];
-    for (const image of images) {
-      const key = path.parse(image.image_url).name;
-      thumbnailDataMap.set(key, {
-        thumbnail_anchor: image.thumbnail_anchor,
-      });
-
-      if (!Array.isArray(image.variants)) continue;
-      for (const variantImage of image.variants) {
-        const variantKey = path.parse(variantImage.image_url).name;
-        thumbnailDataMap.set(variantKey, {
-          thumbnail_anchor: variantImage.thumbnail_anchor,
-        });
-      }
-    }
-  }
-
-  return;
-}
 
 async function updateContentFile(
   imagePath: string,
@@ -125,7 +96,6 @@ async function updateContentFile(
 export async function regenthumb(args: string[]) {
   var thumbnailsToRegenerate: string[] = [];
   const startTime = Date.now();
-  buildThumbnailMetadata();
   // Get all art pieces in public/art/characters and public/art/general (or the slug specified in args) and add them to thumbnailsToRegenerate
   // Then regenerate the thumbnail for each piece of art that doesn't exist (or if --force is specified)
   const artDirs = ["characters", "general"];
@@ -177,7 +147,25 @@ export async function regenthumb(args: string[]) {
       "thumbnails",
       path.parse(imagePath).name + ".webp",
     );
-    if (!fs.existsSync(thumbnailPath) || context.force) {
+    let needsThumbnail = !fs.existsSync(thumbnailPath) || context.force;
+    if (!needsThumbnail) {
+      try {
+        const thumbnail = await sharp(fs.readFileSync(thumbnailPath)).metadata();
+        if (thumbnail.width === thumbnail.height) {
+          const original = await sharp(imagePath).metadata();
+          needsThumbnail = original.width !== original.height;
+        }
+      } catch (error) {
+        Logger.error(
+          `Failed to inspect thumbnail for ${Logger.fmtBold(imagePath)}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        failed++;
+        continue;
+      }
+    }
+    if (needsThumbnail) {
       if (context.dryRun) {
         Logger.info(
           `Would regenerate thumbnail for ${Logger.fmtBold(imagePath)} to ${Logger.fmtBold(thumbnailPath)}`,
@@ -186,13 +174,7 @@ export async function regenthumb(args: string[]) {
         continue;
       }
       try {
-        const imageKey = path.parse(imagePath).name;
-        const thumbnailMetadata = thumbnailDataMap.get(imageKey);
-        await generateThumbnail(
-          imagePath,
-          thumbnailPath,
-          thumbnailMetadata?.thumbnail_anchor,
-        );
+        await generateThumbnail(imagePath, thumbnailPath);
         await updateContentFile(imagePath, thumbnailPath);
         Logger.success(
           `Generated thumbnail for ${Logger.fmtBold(imagePath)} to ${Logger.fmtBold(path.basename(thumbnailPath))}`,
@@ -235,5 +217,5 @@ export async function regenthumb(args: string[]) {
     await pushToRemote(regenerated, pushMessage);
   }
 
-  exit(0);
+  exit(failed > 0 ? 1 : 0);
 }
