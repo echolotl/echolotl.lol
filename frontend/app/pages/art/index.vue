@@ -20,7 +20,7 @@
         id="filter-button"
         popovertarget="filter-popover"
         :class="{
-          active:
+          filled:
             filters.sketches ||
             filters.nsfw ||
             filters.characterArt ||
@@ -31,11 +31,17 @@
             tagInput.trim() !== '' ||
             filters.tags.length > 0 ||
             excludedMetadataFilters.length > 0,
-        }">
+        }"
+        class="round"
+      >
         <Icon
           :icon="
-            filters.title && activeFilters.length === 1 ? 'search' : 'filter'
-          " />
+            filters.title && activeFilters.length === 1
+              ? 'search'
+              : 'parameters'
+          "
+          size="1.2lh"
+        />
         {{ filtersToText || "Filters" }}
       </button>
       <div id="filter-popover" popover="auto" anchor="filter-button">
@@ -47,7 +53,8 @@
                 <input
                   type="checkbox"
                   :checked="filters.generalArt"
-                  @click.prevent="toggleArtworkTypeFilter('generalArt')" />
+                  @click.prevent="toggleArtworkTypeFilter('generalArt')"
+                />
                 General
                 <Icon icon="art" />
               </label>
@@ -55,7 +62,8 @@
                 <input
                   type="checkbox"
                   :checked="filters.characterArt"
-                  @click.prevent="toggleArtworkTypeFilter('characterArt')" />
+                  @click.prevent="toggleArtworkTypeFilter('characterArt')"
+                />
                 Character
                 <Icon icon="character" />
               </label>
@@ -67,12 +75,14 @@
                 :class="{
                   selected: filters.sketches,
                   'anti-filter': isMetadataFilterExcluded('sketches'),
-                }">
+                }"
+              >
                 <input
                   type="checkbox"
                   :checked="filters.sketches"
                   :indeterminate="isMetadataFilterExcluded('sketches')"
-                  @click.prevent="cycleMetadataFilter('sketches')" />
+                  @click.prevent="cycleMetadataFilter('sketches')"
+                />
                 Sketches
                 <Icon icon="sketch" />
               </label>
@@ -80,12 +90,14 @@
                 :class="{
                   selected: filters.gallery,
                   'anti-filter': isMetadataFilterExcluded('gallery'),
-                }">
+                }"
+              >
                 <input
                   type="checkbox"
                   :checked="filters.gallery"
                   :indeterminate="isMetadataFilterExcluded('gallery')"
-                  @click.prevent="cycleMetadataFilter('gallery')" />
+                  @click.prevent="cycleMetadataFilter('gallery')"
+                />
                 Has Gallery
                 <Icon icon="images" />
               </label>
@@ -93,12 +105,14 @@
                 :class="{
                   selected: filters.variants,
                   'anti-filter': isMetadataFilterExcluded('variants'),
-                }">
+                }"
+              >
                 <input
                   type="checkbox"
                   :checked="filters.variants"
                   :indeterminate="isMetadataFilterExcluded('variants')"
-                  @click.prevent="cycleMetadataFilter('variants')" />
+                  @click.prevent="cycleMetadataFilter('variants')"
+                />
                 Has Variants
                 <Icon icon="layers" />
               </label>
@@ -117,7 +131,8 @@
                     type="text"
                     v-model="filters.title"
                     placeholder="Search by name..."
-                    autocomplete="off" />
+                    autocomplete="off"
+                  />
                   <Icon icon="search" style="margin-right: 0.5rem" />
                 </div>
                 <div class="tag-combobox">
@@ -143,7 +158,8 @@
                       @input="onTagInput"
                       @blur="onTagInputBlur"
                       @keydown="onTagKeydown"
-                      autocomplete="off" />
+                      autocomplete="off"
+                    />
                     <Icon icon="tag" style="margin-right: 0.5rem" />
                   </div>
                   <ul
@@ -151,7 +167,8 @@
                     id="art-tag-suggestions"
                     class="tag-suggestions"
                     role="listbox"
-                    aria-label="Tag suggestions">
+                    aria-label="Tag suggestions"
+                  >
                     <li
                       v-for="(tag, index) in tagSuggestions"
                       :id="`art-tag-option-${index}`"
@@ -161,13 +178,15 @@
                       :class="{ active: index === activeTagIndex }"
                       @mousedown.prevent
                       @click="addTag(tag)"
-                      @mousemove="activeTagIndex = index">
+                      @mousemove="activeTagIndex = index"
+                    >
                       {{ tag }}
                     </li>
                   </ul>
                   <div
                     v-else-if="tagDropdownOpen && tagInput.trim() !== ''"
-                    class="tag-suggestions empty">
+                    class="tag-suggestions empty"
+                  >
                     No matching tags found.
                   </div>
                 </div>
@@ -177,7 +196,8 @@
                     :key="tag"
                     clickable
                     :aria-label="`Remove tag ${tag}`"
-                    @click="removeTag(tag)">
+                    @click="removeTag(tag)"
+                  >
                     {{ tag }}
                     <Icon icon="close" size="1em" style="margin-left: 0.1rem" />
                   </Tag>
@@ -191,7 +211,8 @@
                 <input
                   type="checkbox"
                   :checked="filters.nsfw"
-                  @change="onNsfwToggle" />
+                  @change="onNsfwToggle"
+                />
                 Show NSFW
                 <Icon icon="r18" />
               </label>
@@ -214,10 +235,7 @@
       </div>
     </div>
 
-    <ArtGrid
-      :artworks="filteredArtworks"
-      show-metadata
-      show-character-badge />
+    <ArtGrid :artworks="filteredArtworks" show-metadata show-character-badge />
     <SplashText />
     <AgeGateModal v-model="ageGateOpen" @confirm="filters.nsfw = true" />
   </div>
@@ -654,25 +672,8 @@ useSeoMeta({
 }
 
 #filter-button {
-  display: flex;
-  align-items: center;
   gap: 0.25rem;
-  background: none;
-  border: none;
-  border-radius: 1000px;
   padding: 0.25rem 0.5rem;
-  cursor: pointer;
-  font-size: var(--base-text);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  &:hover {
-    background-color: var(--foreground);
-  }
-  &.active {
-    background-color: var(--primary);
-    color: var(--background);
-    font-weight: bold;
-  }
 }
 
 #filter-popover:popover-open {

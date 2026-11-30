@@ -244,10 +244,10 @@ const hasMultipleImages = computed(() => {
     width: 100%;
     height: auto;
     display: block;
+    will-change: transform filter;
 
     &.blurred {
-      filter: blur(8px);
-      transform: scale(1.05);
+      filter: url(#tiled);
     }
   }
 

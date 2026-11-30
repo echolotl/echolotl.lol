@@ -5,6 +5,23 @@
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
+      <svg class="sr-only" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="tiled">
+            <feFlood
+              x="0"
+              y="0"
+              width="1"
+              height="1"
+              flood-color="white"
+            ></feFlood>
+            <feComposite width="8" height="8" operator="over"></feComposite>
+            <feTile result="a"></feTile>
+            <feComposite in="SourceGraphic" in2="a" operator="in"></feComposite>
+            <feMorphology operator="dilate" radius="4"></feMorphology>
+          </filter>
+        </defs>
+      </svg>
       <SketchFilterHost />
     </ClientOnly>
   </div>
