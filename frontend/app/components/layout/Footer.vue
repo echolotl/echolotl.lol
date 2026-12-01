@@ -8,7 +8,7 @@
         <div class="legal-links">
           <NuxtLink to="/privacy-policy" class="link">Privacy Policy</NuxtLink>
           &bull;
-          <NuxtLink to="/rule" class="link">Site Rules</NuxtLink>
+          <NuxtLink to="/rules" class="link">Site Rules</NuxtLink>
         </div>
         <div class="license">
           <div class="license-image">
