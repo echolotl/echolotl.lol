@@ -139,7 +139,10 @@ const metadataInfo = computed(() => {
     ? { name: source.name, url: toSafeHTTPUrl(source.url) }
     : null;
   if (!title && !authorName && !sourceInfo) return null;
-  return { title, author: authorName, source: sourceInfo };
+  const displayedTitle = props.game.isCompleted
+    ? title
+    : title?.replace(/\p{L}/gu, "?");
+  return { title: displayedTitle, author: authorName, source: sourceInfo };
 });
 
 /**

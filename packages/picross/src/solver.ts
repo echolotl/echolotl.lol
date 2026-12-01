@@ -2,6 +2,8 @@
 // I want to go back and rewrite this module later, but I don't know enough about solving
 // Picross systematically. I plan to redo this with another reference in the future.
 
+import { getHints, getLineHints, type PicrossSolution } from "./index";
+
 export type PicrossHints = {
   rows: number[][];
   columns: number[][];
@@ -336,6 +338,40 @@ export function solvePicross(
     unknownCount,
     timedOut,
   };
+}
+
+/** Finds empty cells that individually make the puzzle uniquely solvable. */
+export function suggestUniqueAdditions(
+  solution: PicrossSolution,
+  deadline: number,
+): { cells: { x: number; y: number }[]; complete: boolean } {
+  const candidate = solution.map((row) => [...row]);
+  const size = { width: candidate[0]?.length ?? 0, height: candidate.length };
+  const hints = getHints(candidate);
+  const cells: { x: number; y: number }[] = [];
+  let complete = true;
+
+  for (let y = 0; y < size.height; y++) {
+    for (let x = 0; x < size.width; x++) {
+      if (candidate[y]![x]) continue;
+      if (Date.now() >= deadline) return { cells, complete: false };
+
+      candidate[y]![x] = true;
+      const nextHints = {
+        rows: [...hints.rows],
+        columns: [...hints.columns],
+      };
+      nextHints.rows[y] = getLineHints(candidate[y]!);
+      nextHints.columns[x] = getLineHints(candidate.map((row) => row[x]!));
+      const result = solvePicross(nextHints, size, undefined, {
+        deadline: Math.min(deadline, Date.now() + 100),
+      });
+      candidate[y]![x] = false;
+      if (result.timedOut) complete = false;
+      else if (result.solutionCount === 1) cells.push({ x, y });
+    }
+  }
+  return { cells, complete };
 }
 
 /**

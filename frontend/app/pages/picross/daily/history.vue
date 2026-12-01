@@ -144,7 +144,7 @@
   border-radius: 9999px;
 
   &.in-progress {
-    outline: 2px solid var(--blue);
+    outline: 2px dashed var(--blue);
   }
   &.completed {
     background: var(--primary);

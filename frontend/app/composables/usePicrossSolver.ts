@@ -2,7 +2,10 @@ import type {
   PicrossHints,
   PicrossSolveResult,
 } from "@echolotl/picross/solver";
-import type { SolverWorkerRequest } from "~/utils/picross/solver.worker";
+import type {
+  SolverWorkerRequest,
+  SolverWorkerResponse,
+} from "~/utils/picross/solver.worker";
 
 const DEBOUNCE_MS = 150;
 const LONG_RUNNING_MS = 30000;
@@ -13,6 +16,9 @@ export function usePicrossSolver() {
   const result = ref<PicrossSolveResult | null>(null);
   const solving = ref(false);
   const takingLong = ref(false);
+  const suggestions = ref<{ cells: { x: number; y: number }[]; complete: boolean } | null>(null);
+  const findingSuggestions = ref(false);
+  const suggestionsError = ref(false);
 
   let worker: Worker | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,13 +44,28 @@ export function usePicrossSolver() {
       takingLong.value = true;
     }, LONG_RUNNING_MS);
 
-    current.onmessage = (event: MessageEvent<PicrossSolveResult>) => {
-      stopWorker();
-      result.value = event.data;
-      solving.value = false;
+    current.onmessage = (event: MessageEvent<SolverWorkerResponse>) => {
+      if (event.data.type === "result") {
+        result.value = event.data.result;
+        solving.value = false;
+        clearTimeout(longRunningTimer);
+        takingLong.value = false;
+        findingSuggestions.value = event.data.result.solutionCount > 1;
+        if (!findingSuggestions.value) stopWorker();
+      } else {
+        suggestions.value = event.data.suggestions;
+        findingSuggestions.value = false;
+        stopWorker();
+      }
     };
-    current.onerror = () => {
+    current.onerror = (error) => {
+      console.error("Picross solver worker failed", error);
       stopWorker();
+      if (findingSuggestions.value) {
+        findingSuggestions.value = false;
+        suggestionsError.value = true;
+        return;
+      }
       result.value = {
         solutionCount: 0,
         logicSolvable: false,
@@ -52,17 +73,28 @@ export function usePicrossSolver() {
         unknownCount: 0,
       };
       solving.value = false;
+      findingSuggestions.value = false;
     };
 
     current.postMessage(request);
   }
 
-  function solve(hints: PicrossHints, size: { width: number; height: number }) {
+  function solve(
+    hints: PicrossHints,
+    size: { width: number; height: number },
+    solution: boolean[][],
+  ) {
     clearTimeout(debounceTimer);
+    stopWorker();
+    result.value = null;
+    suggestions.value = null;
+    findingSuggestions.value = false;
+    suggestionsError.value = false;
     // Hints may be reactive proxies, which can't be posted to a worker
     const request: SolverWorkerRequest = {
       hints: JSON.parse(JSON.stringify(hints)),
       size: { width: size.width, height: size.height },
+      solution: solution.map((row) => [...row]),
     };
     solving.value = true;
     debounceTimer = setTimeout(() => run(request), DEBOUNCE_MS);
@@ -72,9 +104,13 @@ export function usePicrossSolver() {
     clearTimeout(debounceTimer);
     stopWorker();
     solving.value = false;
+    findingSuggestions.value = false;
+    suggestions.value = null;
+    suggestionsError.value = false;
+    result.value = null;
   }
 
   if (getCurrentScope()) onScopeDispose(cancel);
 
-  return { result, solving, takingLong, solve, cancel };
+  return { result, solving, takingLong, suggestions, findingSuggestions, suggestionsError, solve, cancel };
 }

@@ -7,7 +7,27 @@
       :editable="true"
       :paint-index="selectedIndex"
       :style="{ '--paint-color': selectedColor ?? 'var(--text)' }"
-    />
+    >
+      <template #board-overlay>
+        <div class="suggestion-overlay" aria-hidden="true">
+          <div
+            v-for="cell in suggestions?.cells"
+            :key="`${cell.x},${cell.y}`"
+            class="suggestion"
+            :style="{
+              left: `${cell.x * TILE_SIZE}px`,
+              top: `${cell.y * TILE_SIZE}px`,
+              width: `${TILE_SIZE}px`,
+              height: `${TILE_SIZE}px`,
+            }"
+          >
+            <div class="suggestion-tile">
+              <Icon icon="add" size="18px"></Icon>
+            </div>
+          </div>
+        </div>
+      </template>
+    </PicrossGrid>
     <div class="game-actions">
       <PicrossInputControls
         :grid="grid"
@@ -210,6 +230,7 @@ import {
 } from "~/utils/picross";
 import { loadPicrossPuzzle, savePicrossPuzzle } from "@echolotl/picross/file";
 import Tooltip from "~/components/ui/Tooltip.vue";
+import { TILE_SIZE } from "~/utils/constants";
 
 const sizeInput = reactive<PicrossSize>({
   width: DEFAULT_BOARD_SIZE,
@@ -266,7 +287,16 @@ function deleteColor(index: number) {
   }
 }
 
-const { result: solveResult, solving, takingLong, solve } = usePicrossSolver();
+const {
+  result: solveResult,
+  solving,
+  takingLong,
+  suggestions,
+  findingSuggestions,
+  suggestionsError,
+  solve,
+  cancel: cancelSolve,
+} = usePicrossSolver();
 
 // Builds a game of the given size, keeping any tiles that still fit
 function buildGame(
@@ -408,7 +438,13 @@ async function loadColorsFromImage() {
         const r = imageData.data[i];
         const g = imageData.data[i + 1];
         const b = imageData.data[i + 2];
-        if (r === undefined || g === undefined || b === undefined) {
+        const alpha = imageData.data[i + 3];
+        if (
+          r === undefined ||
+          g === undefined ||
+          b === undefined ||
+          alpha !== 255
+        ) {
           row.push(null);
           continue;
         }
@@ -436,13 +472,14 @@ function solveIfIdle() {
   const current = game.value;
   if (!current) return;
   solvePending = false;
-  solve(current.hints, current.size);
+  solve(current.hints, current.size, current.solution);
 }
 
 watch(
   () => game.value?.hints,
   (hints) => {
     if (!hints) return;
+    cancelSolve();
     solvePending = true;
     solveIfIdle();
   },
@@ -460,6 +497,34 @@ useSeoMeta({
 </script>
 
 <style scoped>
+.suggestion-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.suggestion {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+  line-height: 1;
+
+  .suggestion-tile {
+    color: rgba(from var(--text) r g b / 0.5);
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.suggestion-description {
+  margin: 0;
+  max-width: 32rem;
+  color: var(--text-secondary);
+  font-size: var(--small-text);
+  text-align: center;
+}
+
 .file-actions {
   display: flex;
   flex-wrap: wrap;
