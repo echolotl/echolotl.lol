@@ -2,7 +2,7 @@
   <div class="privacy-policy">
     <h1>echolotl.lol Privacy Policy</h1>
     <div style="color: var(--text-secondary)">
-      Last updated <b>November 29, 2026</b>
+      Last updated <b>December 1st, 2026</b>
     </div>
     <hr />
     <p>
@@ -31,68 +31,29 @@
       >.
     </p>
 
-    <h2>Information I collect</h2>
-    <h3>When you visit the site</h3>
+    <h2>Third-Party services that I use</h2>
     <p>
-      I use self-hosted
-      <a
-        href="https://umami.is"
+      While not strictly information that I am collecting myself, the services
+      that I use to deploy or administrate the site may collect some amount of
+      data, so I want to make it clear what exactly I am using.
+
+      <ul>
+        <li><b><a href="https://umami.is"
         class="link"
         target="_blank"
-        rel="noopener noreferrer"
-        >Umami</a
-      >
-      analytics to see what pages are being visited, and from where. These
-      analytics may include the page address, referrer, browser and device
-      details, and an approximate location derived from network information and
-      what it was accessed from, but these can be easily circumnavigated with
-      tools such as VPN. You can read about how Umami stores its data in their
-      documentation, but it basically creates a anonymous and rotating session
-      token that may identify you across browsing sessions, but isn't linked
-      directly to anything. The hosting and network providers (currently, I use
-      <a
-        href="https://railway.app"
+        rel="noopener noreferrer">Umami</a></b>: A self-hostable <span style="color: var(--text-secondary)">(it is self-hosted in this case)</span> "anonymous" analytics platform that I use to see what, how, and where pages are being visited. I deploy no tracking events while you use the website, but your IP address, browser user agent, and other identification information about your device is logged in this external server.</li>
+        <li><b><a href="https://railway.com"
         class="link"
         target="_blank"
-        rel="noopener noreferrer"
-        >Railway</a
-      >) may also process or log IP addresses and request information to operate
-      their services. You may wish to review their privacy policies for more
-      information.
-    </p>
-    <br />
-    <p>
-      Analytics have been stored since September 23rd, 2026, and will continue
-      to be retained for the foreseeable future.
+        rel="noopener noreferrer">Railway</a></b>: The deployment platform that I pay to host the services for echolotl.lol. </li>
+        <li><b><a href="https://discord.com"
+        class="link"
+        target="_blank"
+        rel="noopener noreferrer">Discord</a></b>: I use Discord for authentication and to create/login to an account. I store your Discord ID, and authentication to retrieve details about your profile in the future, if you choose to login. I also use a webhook to get notifications of new comments, edits, or replies, so your comments may be stored for an indeterminate amount of time, but not publically. </li>
+      </ul>
     </p>
 
-    <h3>When you sign in with Discord</h3>
-    <p>
-      Sign-in is only handled by
-      <a
-        href="https://discord.com"
-        class="link"
-        target="_blank"
-        rel="noopener noreferrer"
-        >Discord</a
-      >
-      using its OAuth service.
-      <span style="color: var(--orange)"
-        >I do not receive your Discord password.</span
-      >
-      With your authorization, I receive and store your Discord account ID,
-      username, display name, and avatar hash (not the actual image). I also
-      store a site account ID, your profile and account preferences, and the
-      OAuth tokens needed to keep your session working and refresh your profile.
-      OAuth tokens are encrypted in the backend database.
-    </p>
-    <br />
-    <p>
-      The site uses an session cookie to keep you signed in. The cookie is sent
-      to the site, is not readable by page scripts, and expires after 30 days. A
-      short-lived cookie is also used during Discord sign-in to protect the
-      sign-in flow, which is pretty normal practice for those OAuth services.
-    </p>
+    <h2>Information I collect</h2>
 
     <h3>Comments and other content</h3>
     <p>
@@ -100,43 +61,25 @@
       belongs to, its author account ID, and its creation and edit times.
       Comments are public, even if you choose to make your profile anonymous!
       Choosing anonymous mode hides your Discord profile from other visitors,
-      but I still retain the your actual account details, which you can see even
-      if you have chosen anonymous mode. I would hope it's common sense, but
-      please do not post private information on some random person's personal
-      website, and see the
+      but I still retain your actual account details, which you can see even if
+      you have chosen anonymous mode. I would hope it's common sense, but please
+      do not post private information on some random person's personal website,
+      and see the
       <NuxtLink to="/rules" class="link">Site Rules</NuxtLink>
-      for more details.
+      for more details on the conduct side of things.
     </p>
     <br />
     <p>
       Deleting a comment replaces its text with “[deleted]” on the site so
       replies remain in context, but the original text is not currently erased
-      from the database (for auditing or recovery purposes). New comments,
-      replies, and edits may also be sent to a private Discord channel I control
-      for notifications. Discord may retain those copies independently of this
-      site, I don't know.
+      from the database (for auditing or recovery purposes).
     </p>
 
-    <h2>Who receives the your information</h2>
+    <h2>Who receives your information</h2>
     <p>
-      I use service providers to operate the site. This frontend, the backend,
-      and other services are hosted on Railway, as mentioned previously. These
-      providers may process information such as network requests and logs as
-      needed to provide their services. Discord receives information when you
-      sign in, when the site requests your authorized profile, and when comment
-      or account notifications are sent to my private Discord channel. Your
-      browser also contacts Discord's image content delivery network when it
-      loads a Discord avatar, and it isn't stored by the site.
-    </p>
-    <br />
-    <p>
-      I do not disclose information to other parties except as described here,
-      when you make it public by posting content, when necessary to operate or
-      protect the service, or when required by law.
-      <span style="color: var(--orange)"
-        >I do not control copies made by other people or by third-party
-        services, like the Wayback Machine.</span
-      >
+      I do not disclose information to other parties purposefully. When you make
+      it public by posting content, you make it available to everyone who sees
+      it or makes a copy of it.
     </p>
 
     <h2>How long I keep information</h2>
@@ -151,15 +94,6 @@
         Comments remain associated with the site account ID if you delete your
         account, but your Discord info is removed. Making a new account will
         create a new site account ID even if you use the same Discord account.
-      </li>
-      <li>
-        I have a webhook in a private Discord channel that receives
-        notifications for new comments, replies, and edits, which are stored
-        until Discord blows up or I delete the channel.
-      </li>
-      <li>
-        Session cookies expire after 30 days, and analytics data is retained
-        until I manually delete it.
       </li>
     </ul>
     <p>
