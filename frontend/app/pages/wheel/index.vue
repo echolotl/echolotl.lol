@@ -9,15 +9,17 @@
           </div>
         </template>
         <template v-else-if="wheelState === 'spinning'">
-          <h1>&nbsp;</h1>
-          <p
-            style="
-              color: var(--text-secondary);
-              margin-top: 0.5rem;
-              font-size: var(--small-text);
-            ">
-            {{ spinningSplashText }}
-          </p>
+          <h1>
+            Spinning<span
+              :style="{ color: sliceAtTop?.color, transition: 'color 0.2s' }"
+              >{{
+                "...".slice(
+                  0,
+                  (Math.floor(normalizeAngle(wheelRotation) / 45) % 4) + 1,
+                )
+              }}</span
+            >
+          </h1>
         </template>
         <template v-else-if="wheelState === 'waiting'">
           <h1>
@@ -27,23 +29,6 @@
             }}</span
             >!
           </h1>
-          <p
-            style="
-              color: var(--text-secondary);
-              margin-top: 0.5rem;
-              font-size: var(--small-text);
-            ">
-            A
-            <b
-              >1 in
-              {{
-                selectedSliceChanceDenominator === null
-                  ? "?"
-                  : formatChance(selectedSliceChanceDenominator)
-              }}</b
-            >
-            chance!
-          </p>
         </template>
       </div>
       <p class="sr-only" role="status" aria-live="polite">
@@ -51,9 +36,27 @@
       </p>
       <div
         class="gradient-bg"
-        :class="{ 'is-flashing': isBackgroundFlashing }" />
-      <div class="wheel-container">
+        :class="{ 'is-flashing': isBackgroundFlashing }"
+      />
+      <div
+        class="wheel-container"
+        :class="wheelSlices.length > 0 ? '' : 'no-slices'"
+      >
         <svg viewBox="0 0 400 400" width="800" height="800">
+          <defs>
+            <radialGradient
+              v-for="(slice, index) in wheelRenderSlices"
+              :id="`slice-gradient-${index}`"
+              :key="`gradient-${index}`"
+              cx="200"
+              cy="200"
+              r="180"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0%" stop-color="transparent" />
+              <stop offset="10%" :stop-color="slice.color" />
+            </radialGradient>
+          </defs>
           <circle
             v-if="useWheelSketchFilter"
             cx="200"
@@ -62,7 +65,8 @@
             stroke="var(--background)"
             fill="none"
             stroke-width="4"
-            :filter="wheelFilterUrl" />
+            :filter="wheelFilterUrl"
+          />
           <circle
             v-else
             cx="200"
@@ -70,10 +74,12 @@
             r="180"
             stroke="var(--background)"
             fill="none"
-            stroke-width="16" />
+            stroke-width="16"
+          />
           <g
             class="wheel-spin-layer"
-            :style="{ transform: `rotate(${wheelRotation}deg)` }">
+            :style="{ transform: `rotate(${wheelRotation}deg)` }"
+          >
             <template v-if="wheelSlices.length >= 1">
               <circle
                 cx="200"
@@ -81,15 +87,23 @@
                 r="180"
                 fill="none"
                 stroke="var(--surface)"
-                stroke-width="3" />
+                stroke-width="3"
+              />
               <template
                 v-for="(slice, index) in wheelRenderSlices"
-                :key="index">
+                :key="index"
+              >
                 <!-- Full circle if one slice !-->
                 <g v-if="slice.isFullCircle">
-                  <circle cx="200" cy="200" r="180" :fill="slice.color" />
+                  <circle
+                    cx="200"
+                    cy="200"
+                    r="180"
+                    :fill="`url(#slice-gradient-${index})`"
+                  />
                   <g
-                    :transform="`translate(200, 200) rotate(${(slice.startAngle + slice.endAngle) / 2 - 90})`">
+                    :transform="`translate(200, 200) rotate(${(slice.startAngle + slice.endAngle) / 2 - 90})`"
+                  >
                     <text
                       :x="175"
                       y="
@@ -97,18 +111,23 @@
                     "
                       text-anchor="end"
                       dominant-baseline="middle"
-                      :fill="slice.textColor"
+                      :fill="`contrast-color(${slice.color})`"
                       font-size="16"
-                      font-family="Lotl">
+                      font-family="Lotl"
+                    >
                       {{ slice.title }}
                     </text>
                   </g>
                 </g>
                 <!-- The many slices otherwise !-->
                 <g v-else>
-                  <path :d="slice.slicePath" :fill="slice.color" />
+                  <path
+                    :d="slice.slicePath"
+                    :fill="`url(#slice-gradient-${index})`"
+                  />
                   <g
-                    :transform="`translate(200, 200) rotate(${(slice.startAngle + slice.endAngle) / 2 - 90})`">
+                    :transform="`translate(200, 200) rotate(${(slice.startAngle + slice.endAngle) / 2 - 90})`"
+                  >
                     <text
                       :x="175"
                       y="
@@ -116,9 +135,10 @@
                     "
                       text-anchor="end"
                       dominant-baseline="middle"
-                      :fill="slice.textColor"
+                      :fill="`contrast-color(${slice.color})`"
                       font-size="16"
-                      font-family="Lotl">
+                      font-family="Lotl"
+                    >
                       {{ slice.title }}
                     </text>
                   </g>
@@ -129,20 +149,10 @@
                 :key="`separator-${index}`"
                 :d="slice.leftEdgePath"
                 fill="none"
-                stroke="var(--distant)"
-                stroke-width="3"
-                vector-effect="non-scaling-stroke" />
-            </template>
-            <template v-else>
-              <circle
-                cx="200"
-                cy="200"
-                r="180"
-                stroke="var(--distant)"
-                fill="none"
-                stroke-dasharray="16 8"
-                stroke-linecap="round"
-                stroke-width="3" />
+                stroke="var(--surface)"
+                stroke-width="2"
+                vector-effect="non-scaling-stroke"
+              />
             </template>
           </g>
 
@@ -153,7 +163,8 @@
               r="12"
               fill="var(--surface)"
               stroke="rgba(from var(--surface) r g b / 0.5)"
-              stroke-width="5" />
+              stroke-width="5"
+            />
           </g>
         </svg>
       </div>
@@ -163,7 +174,8 @@
           <button
             class="wheel-button filled round"
             @click="spinToSlice"
-            :disabled="wheelSlices.length === 0">
+            :disabled="wheelSlices.length === 0"
+          >
             Spin Again
           </button>
         </template>
@@ -182,7 +194,8 @@
             width: 200px;
             justify-content: center;
             text-transform: uppercase;
-          ">
+          "
+        >
           Spin
         </button>
       </div>
@@ -193,11 +206,13 @@
           <select
             id="wheel-preset"
             v-model="selectedPreset"
-            class="preset-select">
+            class="preset-select"
+          >
             <option
               v-for="preset in Object.keys(presets)"
               :key="preset"
-              :value="preset">
+              :value="preset"
+            >
               {{ preset }}
             </option>
           </select>
@@ -212,7 +227,8 @@
               gap: 0.25rem;
               justify-content: center;
               text-transform: uppercase;
-            ">
+            "
+          >
             <Icon icon="download" size="24px" />
             Load Preset
           </button>
@@ -231,7 +247,8 @@
               "
               class="action-button add-slice"
               aria-label="Add slice"
-              title="Add slice">
+              title="Add slice"
+            >
               <Icon icon="add" size="16px" />
             </button>
           </div>
@@ -239,7 +256,8 @@
             <div
               v-for="(slice, index) in slices"
               :key="index"
-              class="slice-item">
+              class="slice-item"
+            >
               <label class="sr-only" :for="`slice-title-${index}`">
                 Slice {{ index + 1 }} title
               </label>
@@ -251,7 +269,8 @@
                     gap: 0.5rem;
                     align-items: center;
                     width: 100%;
-                  ">
+                  "
+                >
                   <input
                     :id="`slice-percent-${index}`"
                     type="number"
@@ -259,7 +278,8 @@
                     max="100"
                     step="0.1"
                     placeholder="%"
-                    v-model.number="slice.percent" />
+                    v-model.number="slice.percent"
+                  />
                   <label class="sr-only" :for="`slice-percent-${index}`">
                     Slice {{ index + 1 }} percentage
                   </label>
@@ -268,7 +288,8 @@
                       type="button"
                       class="slice-color-swatch"
                       :aria-label="`Choose color for ${slice.title || `slice ${index + 1}`}`"
-                      :style="{ '--slice-editor-color': slice.color }"></button>
+                      :style="{ '--slice-editor-color': slice.color }"
+                    ></button>
                     <template #text>
                       <ColorPicker v-model="slice.color" />
                     </template>
@@ -284,7 +305,8 @@
                       }
                     "
                     class="action-button delete"
-                    :aria-label="`Remove ${slice.title || `slice ${index + 1}`}`">
+                    :aria-label="`Remove ${slice.title || `slice ${index + 1}`}`"
+                  >
                     <Icon icon="close" />
                   </button>
                 </div>
@@ -319,7 +341,6 @@ type WheelSlice = Slice & {
 
 type SliceGeom = WheelSlice & {
   isFullCircle: boolean;
-  textColor: string;
   slicePath: string;
   outerArcPath: string;
   leftEdgePath: string;
@@ -432,7 +453,7 @@ const presets: Record<string, () => Slice[] | Promise<Slice[]>> = {
   ],
   Pacman: () => [
     { title: "Pacman", percent: 80, color: "#ffd500" },
-    { title: "Not Pacman", percent: 20, color: "#000000" },
+    { title: "Not Pacman", percent: 20, color: "var(--solid)" },
   ],
   Roulette: () => {
     // I did it this way so it doesn't take up anything
@@ -442,7 +463,7 @@ const presets: Record<string, () => Slice[] | Promise<Slice[]>> = {
     ];
     return nums.map((num, i) => ({
       title: num.toString(),
-      color: num === 0 ? "#11ff11" : i % 2 === 0 ? "#333333" : "#ff1111",
+      color: num === 0 ? "#11ff11" : i % 2 === 0 ? "var(--solid)" : "#ff1111",
     }));
   },
 };
@@ -694,7 +715,6 @@ const wheelRenderSlices = computed<SliceGeom[]>(() => {
   return wheelSlices.value.map((slice) => ({
     ...slice,
     isFullCircle: slice.endAngle - slice.startAngle >= 359.999,
-    textColor: sliceContrastTextColor(slice),
     slicePath: getSlice(200, 200, 180, slice.startAngle, slice.endAngle),
     outerArcPath: getOuterArc(200, 200, 180, slice.startAngle, slice.endAngle),
     leftEdgePath: getLeftEdge(200, 200, 180, slice.startAngle),
@@ -810,16 +830,6 @@ function confirmResult() {
   wheelState.value = "idling";
 }
 
-// Text contrast helper
-function sliceContrastTextColor(slice: Slice): string {
-  const color = slice.color;
-  const r = parseInt(color.slice(1, 3), 16);
-  const g = parseInt(color.slice(3, 5), 16);
-  const b = parseInt(color.slice(5, 7), 16);
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness > 128 ? "#000000" : "#FFFFFF";
-}
-
 watch(
   () => sliceAtTop.value,
   (newSlice, oldSlice) => {
@@ -925,8 +935,15 @@ useSeoMeta({
     height: 32px;
     mask: url("/images/icons/small-arrow.webp") no-repeat center;
     background-color: var(--slice-color, var(--text));
+
     transform: rotate(90deg);
     pointer-events: none;
+  }
+
+  &.no-slices {
+    &::after {
+      display: none;
+    }
   }
 }
 .wheel-spin-layer {
@@ -949,9 +966,9 @@ useSeoMeta({
     transparent
   );
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.25;
   z-index: -1;
-  transition: --slice-color 0.5s;
+  transition: --slice-color 0.2s;
 
   &.is-flashing {
     animation: wheel-finish-flash 650ms ease-out;
@@ -959,10 +976,10 @@ useSeoMeta({
 }
 @keyframes wheel-finish-flash {
   0% {
-    opacity: 0.9;
+    opacity: 0.75;
   }
   100% {
-    opacity: 0.5;
+    opacity: 0.25;
   }
 }
 .selector {
