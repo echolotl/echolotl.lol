@@ -15,6 +15,7 @@
           <NuxtLink
             class="lotl-font link"
             :href="`/weather/${result.lat},${result.lon}`"
+            @click="addRecentPlace(result)"
             >{{ prettyAddress(result.address) }}</NuxtLink
           >
         </li>
@@ -33,6 +34,20 @@
       <div class="search-results-header lotl-font">
         <Icon icon="loading-alt" size="1.2lh" />Loading...
       </div>
+    </div>
+    <div class="search-results" v-if="recentPlaces.length">
+      <div class="search-results-header lotl-font">
+        <Icon icon="time" size="1.2lh" /> Recent Places
+      </div>
+      <ul>
+        <li v-for="place in recentPlaces" :key="`${place.lat},${place.lon}`">
+          <NuxtLink
+            class="lotl-font link"
+            :href="`/weather/${place.lat},${place.lon}`"
+            >{{ prettyAddress(place.address) }}</NuxtLink
+          >
+        </li>
+      </ul>
     </div>
     <div class="search-results">
       <button class="location-button lotl-font" @click="userLocation">
@@ -138,6 +153,9 @@ import {
   prettyAddress,
   search,
   type NominatimLocationResponse,
+  getRecentPlaces,
+  addRecentPlace,
+  reverse,
 } from "@/utils/weather/nominatim";
 import { debounce } from "@echolotl/utils";
 import Icon from "~/components/ui/Icon.vue";
@@ -161,6 +179,7 @@ const debouncedSearch = debounce(async (value: string) => {
   results.value = value ? await search(value) : [];
   loading.value = false;
 }, 300);
+const recentPlaces = ref(getRecentPlaces());
 const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
 
 watch(query, (value) => {
@@ -176,6 +195,8 @@ function userLocation() {
     async (position) => {
       const { latitude, longitude } = position.coords;
       locationLoading.value = false;
+      const location = await reverse(latitude, longitude);
+      addRecentPlace(location);
       navigateTo(`/weather/${latitude},${longitude}`);
     },
     (error) => {

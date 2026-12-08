@@ -1,4 +1,6 @@
 const API_URL = "https://nominatim.openstreetmap.org";
+const RECENT_PLACES_KEY = "weather:places";
+const MAX_RECENT_PLACES = 8;
 
 export type NominatimAddress = {
   [part: string]: string | undefined;
@@ -16,6 +18,19 @@ export type NominatimAddress = {
   country?: string;
   country_code?: string;
 };
+
+export type NominatimLocationResponse = {
+  id: number;
+  lat: number;
+  lon: number;
+  displayName: string;
+  address: NominatimAddress;
+};
+
+export type NominatimStoredPlace = Omit<
+  NominatimLocationResponse,
+  "displayName" | "id"
+>;
 
 function buildURL(path: string, options: Record<string, string | number>): URL {
   const url = new URL(`${API_URL}/${path}`);
@@ -60,14 +75,6 @@ function isNominatimResult(data: unknown): data is {
     Object.values(data.address).every((value) => typeof value === "string")
   );
 }
-
-export type NominatimLocationResponse = {
-  id: number;
-  lat: number;
-  lon: number;
-  displayName: string;
-  address: NominatimAddress;
-};
 
 function toLocation(data: unknown): NominatimLocationResponse {
   if (!isNominatimResult(data)) {
@@ -135,4 +142,36 @@ export function prettyAddress(address: NominatimAddress): string {
       ? firstAvailable(address.country)
       : firstAvailable(state, address.country);
   return [locality, region].filter(Boolean).join(", ");
+}
+
+export function getRecentPlaces(): NominatimStoredPlace[] {
+  const data = localStorage.getItem(RECENT_PLACES_KEY);
+  if (!data) return [];
+  try {
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) return [];
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+export function addRecentPlace(place: NominatimLocationResponse) {
+  const storedPlace: NominatimStoredPlace = {
+    lat: place.lat,
+    lon: place.lon,
+    address: place.address,
+  };
+  const recent = getRecentPlaces();
+  const existingIndex = recent.findIndex(
+    (p) => p.lat === storedPlace.lat && p.lon === storedPlace.lon,
+  );
+  if (existingIndex !== -1) {
+    recent.splice(existingIndex, 1);
+  }
+  recent.unshift(storedPlace);
+  localStorage.setItem(
+    RECENT_PLACES_KEY,
+    JSON.stringify(recent.slice(0, MAX_RECENT_PLACES)),
+  );
 }

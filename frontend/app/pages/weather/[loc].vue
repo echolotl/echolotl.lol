@@ -46,7 +46,10 @@
             </div>
             <div class="info-section precipitation">
               <div style="display: flex; align-items: center; gap: 4px">
-                <span style="color: var(--text-secondary)"
+                <span
+                  :style="{
+                    color: `color-mix(in oklab, var(--text-secondary), var(--blue) ${weather?.daily.precipitationProbabilityMax[0] ?? 0}%)`,
+                  }"
                   ><Icon icon="droplet" size="1lh"
                 /></span>
                 <span
