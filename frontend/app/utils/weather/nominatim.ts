@@ -61,7 +61,7 @@ function isNominatimResult(data: unknown): data is {
   );
 }
 
-type NominatimLocationResponse = {
+export type NominatimLocationResponse = {
   id: number;
   lat: number;
   lon: number;

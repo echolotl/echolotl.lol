@@ -34,6 +34,16 @@
         <Icon icon="loading-alt" size="1.2lh" />Loading...
       </div>
     </div>
+    <div class="search-results">
+      <button class="location-button lotl-font" @click="userLocation">
+        <template v-if="locationLoading">
+          <Icon icon="loading-alt" size="1.2lh" /> Waiting for location...
+        </template>
+        <template v-else>
+          <Icon icon="location" size="1.2lh" /> Use my location
+        </template>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -73,7 +83,7 @@
     border: none;
     outline: none;
     background: var(--surface);
-    border-radius: 8px;
+    border-radius: 12px;
     font-family: inherit;
     color: inherit;
   }
@@ -84,6 +94,18 @@
   top: 0;
   left: -24px;
   transform: translateY(-50%);
+}
+
+.location-button {
+  background: none;
+  color: var(--blue);
+  border: none;
+  padding: 0;
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
 }
 
 .search-results-header {
@@ -112,12 +134,17 @@
 </style>
 
 <script setup lang="ts">
-import { prettyAddress, search } from "@/utils/weather/nominatim";
+import {
+  prettyAddress,
+  search,
+  type NominatimLocationResponse,
+} from "@/utils/weather/nominatim";
 import { debounce } from "@echolotl/utils";
 import Icon from "~/components/ui/Icon.vue";
 const query = ref("");
-const results = ref<Awaited<ReturnType<typeof search>>>([]);
+const results = ref<NominatimLocationResponse[]>([]);
 const loading = ref(false);
+const locationLoading = ref(false);
 const cityResults = computed(() => {
   const seen = new Set<string>();
   return results.value.filter((result) => {
@@ -141,4 +168,20 @@ watch(query, (value) => {
   debouncedSearch(value);
 });
 onScopeDispose(debouncedSearch.cancel);
+
+function userLocation() {
+  if (!navigator.geolocation) return;
+  locationLoading.value = true;
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const { latitude, longitude } = position.coords;
+      locationLoading.value = false;
+      navigateTo(`/weather/${latitude},${longitude}`);
+    },
+    (error) => {
+      console.error(error);
+      locationLoading.value = false;
+    },
+  );
+}
 </script>
