@@ -54,7 +54,7 @@ import CharacterTag from "~/components/characters/CharacterTag.vue";
 import Icon from "~/components/ui/Icon.vue";
 import Tag from "~/components/ui/Tag.vue";
 import TagList from "~/components/ui/TagList.vue";
-import { formatDate } from "~/utils";
+import { formatDate } from "@echolotl/utils";
 
 const route = useRoute();
 

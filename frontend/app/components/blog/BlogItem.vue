@@ -66,7 +66,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { formatDate } from "~/utils";
+import { formatDate } from "@echolotl/utils";
 import type { BlogCollectionItem } from "@nuxt/content";
 import Icon from "~/components/ui/Icon.vue";
 import type { BlogCategory } from "~~/types/index.ts";
