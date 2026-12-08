@@ -110,6 +110,17 @@ export default defineNuxtConfig({
     },
     pageTransition: { name: "page", mode: "out-in" },
   },
+  vite: {
+    optimizeDeps: {
+      include: [
+        "rehype-external-links",
+        "rehype-sanitize",
+        "rehype-stringify",
+        "remark-parse",
+        "slot-text/vue",
+      ],
+    },
+  },
   future: {
     compatibilityVersion: 4,
   },
