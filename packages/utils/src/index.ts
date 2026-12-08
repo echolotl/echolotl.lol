@@ -86,6 +86,10 @@ export function formatWithZeros(num: number, length: number) {
   return String(num).padStart(length, "0");
 }
 
+export function celsiusToFahrenheit(celsius: number): number {
+  return (celsius * 9) / 5 + 32;
+}
+
 /**
  * Converts a URL string or URL object to a safe URL if it uses the http or https protocol.
  * @returns A safe URL string if the input is a valid http(s) URL, otherwise null.

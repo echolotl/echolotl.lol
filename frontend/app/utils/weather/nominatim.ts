@@ -1,6 +1,6 @@
 const API_URL = "https://nominatim.openstreetmap.org";
 
-type NominatimAddress = {
+export type NominatimAddress = {
   [part: string]: string | undefined;
   house_number?: string;
   road?: string;

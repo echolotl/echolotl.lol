@@ -40,19 +40,37 @@ export class AnimationController {
   constructor(private sprite: Sprite) {}
 
   add(name: string, frames: number[], frameRate = 30, looped = true): void {
-    if (!name.trim() || !frames.length) throw new Error("Animation requires a name and frames");
-    if (!Number.isFinite(frameRate) || frameRate <= 0) throw new RangeError("Frame rate must be greater than 0");
-    if (frames.some((index) => !Number.isInteger(index) || index < 0 || index >= this.sprite.frames.length)) {
-      throw new RangeError(`Animation "${name}" contains an invalid frame index`);
+    if (!name.trim() || !frames.length)
+      throw new Error("Animation requires a name and frames");
+    if (!Number.isFinite(frameRate) || frameRate <= 0)
+      throw new RangeError("Frame rate must be greater than 0");
+    if (
+      frames.some(
+        (index) =>
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= this.sprite.frames.length,
+      )
+    ) {
+      throw new RangeError(
+        `Animation "${name}" contains an invalid frame index`,
+      );
     }
     this.animations.set(name, { name, frames: [...frames], frameRate, looped });
   }
 
-  addByPrefix(name: string, prefix: string, frameRate = 30, looped = true): void {
+  addByPrefix(
+    name: string,
+    prefix: string,
+    frameRate = 30,
+    looped = true,
+  ): void {
     const indices = this.sprite.frames
       .map((frame, index) => ({ name: frame.name, index }))
       .filter((frame) => frame.name?.startsWith(prefix))
-      .sort((a, b) => a.name!.localeCompare(b.name!, undefined, { numeric: true }))
+      .sort((a, b) =>
+        a.name!.localeCompare(b.name!, undefined, { numeric: true }),
+      )
       .map((frame) => frame.index);
     this.add(name, indices, frameRate, looped);
   }
@@ -120,7 +138,7 @@ export class Sprite {
   antialiasing = false;
   width = 0;
   height = 0;
-  graphic: HTMLImageElement | OffscreenCanvas | null = null;
+  graphic: HTMLImageElement | ImageBitmap | null = null;
   frames: AnimationFrame[] = [];
   frameIndex = 0;
   readonly animation = new AnimationController(this);
@@ -140,25 +158,62 @@ export class Sprite {
     return frame?.sourceSize?.height ?? frame?.height ?? 0;
   }
 
-  async loadGraphic(src: string, animated = false, frameWidth = 0, frameHeight = 0): Promise<this> {
+  async loadGraphic(
+    src: string,
+    animated = false,
+    frameWidth = 0,
+    frameHeight = 0,
+  ): Promise<this> {
     const image = await loadImage(src);
-    const width = animated ? frameWidth || image.naturalWidth : image.naturalWidth;
+    const width = animated
+      ? frameWidth || image.naturalWidth
+      : image.naturalWidth;
     const height = animated ? frameHeight || width : image.naturalHeight;
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || width > image.naturalWidth || height > image.naturalHeight) {
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width <= 0 ||
+      height <= 0 ||
+      width > image.naturalWidth ||
+      height > image.naturalHeight
+    ) {
       throw new RangeError("Invalid sprite frame dimensions");
     }
     const frames: AnimationFrame[] = [];
     for (let y = 0; y + height <= image.naturalHeight; y += height) {
       for (let x = 0; x + width <= image.naturalWidth; x += width) {
-        frames.push({ x: 0, y: 0, width, height, frame: { x, y, width, height } });
+        frames.push({
+          x: 0,
+          y: 0,
+          width,
+          height,
+          frame: { x, y, width, height },
+        });
       }
     }
     this.setGraphic(image, frames);
     return this;
   }
 
-  setGraphic(graphic: HTMLImageElement | OffscreenCanvas, frames: AnimationFrame[]): void {
-    if (!isDrawable(graphic) || !frames.length) throw new Error("A drawable graphic and frames are required");
+  makeGraphic(graphic: HTMLImageElement | ImageBitmap): this {
+    const frames: AnimationFrame[] = [
+      {
+        x: 0,
+        y: 0,
+        width: graphic.width,
+        height: graphic.height,
+        frame: { x: 0, y: 0, width: graphic.width, height: graphic.height },
+      },
+    ];
+    this.setGraphic(graphic, frames);
+    return this;
+  }
+
+  private setGraphic(
+    graphic: HTMLImageElement | ImageBitmap,
+    frames: AnimationFrame[],
+  ): void {
+    if (!frames.length) throw new Error("frames are required");
     this.graphic = graphic;
     this.frames = frames;
     this.frameIndex = 0;
@@ -175,7 +230,7 @@ export class Sprite {
 
   getDrawBounds(): Rect | null {
     const frame = this.frames[this.frameIndex];
-    if (!this.visible || !this.graphic || !isDrawable(this.graphic) || !frame) return null;
+    if (!this.visible || !this.graphic || !frame) return null;
     return {
       x: this.flipX ? this.frameWidth - frame.x - frame.width : frame.x,
       y: this.flipY ? this.frameHeight - frame.y - frame.height : frame.y,
@@ -189,25 +244,42 @@ export class Sprite {
     if (!this.getDrawBounds() || !this.graphic || !frame) return;
     ctx.save();
     try {
-      ctx.translate(this.x - this.offset.x + this.origin.x, this.y - this.offset.y + this.origin.y);
-      ctx.rotate(this.angle * Math.PI / 180);
+      ctx.translate(
+        this.x - this.offset.x + this.origin.x,
+        this.y - this.offset.y + this.origin.y,
+      );
+      ctx.rotate((this.angle * Math.PI) / 180);
       ctx.scale(this.scale.x, this.scale.y);
       ctx.translate(-this.origin.x, -this.origin.y);
       ctx.globalAlpha *= Math.max(0, Math.min(1, this.alpha));
       ctx.imageSmoothingEnabled = this.antialiasing;
       if (this.flipX || this.flipY) {
-        ctx.translate(this.flipX ? this.frameWidth : 0, this.flipY ? this.frameHeight : 0);
+        ctx.translate(
+          this.flipX ? this.frameWidth : 0,
+          this.flipY ? this.frameHeight : 0,
+        );
         ctx.scale(this.flipX ? -1 : 1, this.flipY ? -1 : 1);
       }
       const source = frame.frame;
-      ctx.drawImage(this.graphic, source.x, source.y, source.width, source.height, frame.x, frame.y, frame.width, frame.height);
+      ctx.drawImage(
+        this.graphic,
+        source.x,
+        source.y,
+        source.width,
+        source.height,
+        frame.x,
+        frame.y,
+        frame.width,
+        frame.height,
+      );
     } finally {
       ctx.restore();
     }
   }
 
   update(dt: number): void {
-    if (!Number.isFinite(dt) || dt < 0) throw new RangeError("Delta time must be a non-negative finite number");
+    if (!Number.isFinite(dt) || dt < 0)
+      throw new RangeError("Delta time must be a non-negative finite number");
     if (this.active) this.animation.update(dt);
   }
 }
@@ -258,16 +330,6 @@ export class Scene {
       ctx.translate(-this.camera.position.x, -this.camera.position.y);
 
       for (const sprite of this.sprites) {
-        if (
-          !isSpriteVisible(
-            sprite,
-            this.camera,
-            viewportWidth,
-            viewportHeight,
-          )
-        ) {
-          continue;
-        }
         ctx.save();
         try {
           ctx.translate(
@@ -310,80 +372,4 @@ export class WeatherScene extends Scene {
     super(camera);
     this._cycle = 0;
   }
-}
-
-function isDrawable(graphic: HTMLImageElement | OffscreenCanvas): boolean {
-  if ("complete" in graphic) {
-    return (
-      graphic.complete && graphic.naturalWidth > 0 && graphic.naturalHeight > 0
-    );
-  }
-  return graphic.width > 0 && graphic.height > 0;
-}
-
-function isSpriteVisible(
-  sprite: Sprite,
-  camera: Camera,
-  canvasWidth: number,
-  canvasHeight: number,
-): boolean {
-  const bounds = sprite.getDrawBounds();
-  if (!bounds || camera.zoom === 0) return false;
-
-  const spriteCos = Math.cos(sprite.angle * Math.PI / 180);
-  const spriteSin = Math.sin(sprite.angle * Math.PI / 180);
-  const cameraCos = Math.cos(camera.rotation);
-  const cameraSin = Math.sin(camera.rotation);
-  const corners = [
-    { x: bounds.x, y: bounds.y },
-    { x: bounds.x + bounds.width, y: bounds.y },
-    { x: bounds.x + bounds.width, y: bounds.y + bounds.height },
-    { x: bounds.x, y: bounds.y + bounds.height },
-  ].map(({ x, y }) => {
-    const scaledX = (x - sprite.origin.x) * sprite.scale.x;
-    const scaledY = (y - sprite.origin.y) * sprite.scale.y;
-    const worldX =
-      sprite.x - sprite.offset.x + sprite.origin.x +
-      scaledX * spriteCos -
-      scaledY * spriteSin -
-      camera.position.x * sprite.scrollFactor.x;
-    const worldY =
-      sprite.y - sprite.offset.y + sprite.origin.y +
-      scaledX * spriteSin +
-      scaledY * spriteCos -
-      camera.position.y * sprite.scrollFactor.y;
-    return {
-      x:
-        canvasWidth / 2 +
-        camera.zoom * (worldX * cameraCos + worldY * cameraSin),
-      y:
-        canvasHeight / 2 +
-        camera.zoom * (-worldX * cameraSin + worldY * cameraCos),
-    };
-  });
-
-  const axes = [
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-    { x: corners[1]!.y - corners[0]!.y, y: corners[0]!.x - corners[1]!.x },
-    { x: corners[3]!.y - corners[0]!.y, y: corners[0]!.x - corners[3]!.x },
-  ];
-
-  return axes.every(({ x, y }) => {
-    if (x === 0 && y === 0) return true;
-    const spriteProjection = corners.map(
-      (corner) => corner.x * x + corner.y * y,
-    );
-    const minSprite = Math.min(...spriteProjection);
-    const maxSprite = Math.max(...spriteProjection);
-    const viewportProjection = [
-      0,
-      canvasWidth * x,
-      canvasHeight * y,
-      canvasWidth * x + canvasHeight * y,
-    ];
-    const minViewport = Math.min(...viewportProjection);
-    const maxViewport = Math.max(...viewportProjection);
-    return minSprite <= maxViewport && maxSprite >= minViewport;
-  });
 }
