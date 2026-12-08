@@ -5,7 +5,6 @@
         <template v-if="wheelState === 'idling'">
           <div class="heading-placeholder" aria-hidden="true">
             <h1>&nbsp;</h1>
-            <p>&nbsp;</p>
           </div>
         </template>
         <template v-else-if="wheelState === 'spinning'">
@@ -1082,7 +1081,7 @@ useSeoMeta({
     height: 24px;
     background-color: var(--slice-editor-color);
     box-shadow: 0 0 0 2px
-      color-mix(in srgb, var(--slice-editor-color) 33%, var(--inverted-solid));
+      color-mix(in srgb, var(--slice-editor-color) 33%, white);
     border: none;
     padding: 0;
     border-radius: 16px;

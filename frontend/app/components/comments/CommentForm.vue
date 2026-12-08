@@ -10,13 +10,15 @@
         :disabled="!isLoggedIn"
         :aria-invalid="Boolean(error)"
         aria-describedby="comment-help comment-error"
-        placeholder="Write a comment..."></textarea>
+        placeholder="Write a comment..."
+      ></textarea>
       <div v-if="isLoggedIn" class="comment-actions">
         <button
           type="submit"
           :disabled="submitting || !(commentText.length > 0)"
-          class="filled round">
-          Post Comment</button
+          class="filled round comment-button"
+        >
+          Post</button
         ><Icon v-if="submitting" icon="loading" size="40px" />
         <span
           id="comment-help"
@@ -25,25 +27,26 @@
             font-size: var(--very-small-text);
           "
           v-else
-          >Markdown supported! Commenting as
-          <b>{{ getDisplayName(publicUser) }}</b
-          >.</span
-        >
+          >Make sure to follow the
+          <NuxtLink class="link" to="/rules">site rules</NuxtLink>!
+        </span>
       </div>
       <div
         v-if="error"
         id="comment-error"
         class="comment-form-error"
-        role="alert">
+        role="alert"
+      >
         {{ error }}
       </div>
       <button
         v-if="!isLoggedIn"
         type="button"
-        class="discord-login round"
-        @click="login">
+        class="discord-login round comment-button"
+        @click="login"
+      >
         Login with
-        <DiscordIcon :size="24" style="margin-left: 6px" />
+        <Icon icon="socials/discord" size="1.2lh" /> to comment!
       </button>
     </form>
   </div>
@@ -53,7 +56,6 @@
 import { useComments } from "~/composables/useComments.js";
 import { useAuth } from "~/composables/useAuth.js";
 import UserAvatar from "~/components/user/UserAvatar.vue";
-import DiscordIcon from "~/components/ui/DiscordIcon.vue";
 const props = defineProps<Props>();
 const { isLoggedIn, login, publicUser, getDisplayName } = useAuth();
 const { postComment, error } = useComments(props.slug);
@@ -87,7 +89,6 @@ button.discord-login {
   background: #5865f2;
   border-color: color-mix(in srgb, #5865f2, var(--inverted-solid) 20%);
   color: white;
-  font-weight: bold;
   gap: 4px;
 }
 form {
@@ -125,5 +126,8 @@ form .textarea {
   margin-top: 0.5rem;
   color: var(--red);
   font-size: var(--small-text);
+}
+.comment-button {
+  padding: 4px 8px;
 }
 </style>
