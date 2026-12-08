@@ -121,6 +121,29 @@ export function clamp(num: number, min: number, max: number) {
   return Math.min(Math.max(num, min), max);
 }
 
+export function debounce<Args extends unknown[]>(
+  callback: (...args: Args) => void,
+  delayMs: number,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function cancel() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function debounced(...args: Args) {
+    cancel();
+    timer = setTimeout(() => {
+      timer = undefined;
+      callback(...args);
+    }, delayMs);
+  }
+
+  debounced.cancel = cancel;
+  return debounced;
+}
+
 export function hashString(str: string) {
   let h = 5381;
   for (let i = 0; i < str.length; i++) {

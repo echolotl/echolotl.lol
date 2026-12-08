@@ -1,0 +1,144 @@
+<template>
+  <div class="weather-search-page">
+    <div class="search-bar">
+      <div class="search-input-wrapper" :style="{ filter: filterUrl }">
+        <Icon class="search-icon" icon="search" size="2lh" />
+        <input v-model="query" type="text" placeholder="Enter location..." />
+      </div>
+    </div>
+    <div class="search-results" v-if="cityResults.length && !loading">
+      <div class="search-results-header lotl-font">
+        <Icon icon="location_pin" size="1.2lh" /> Search Results
+      </div>
+      <ul>
+        <li v-for="result in cityResults" :key="result.id">
+          <NuxtLink
+            class="lotl-font link"
+            :href="`/weather/${result.lat},${result.lon}`"
+            >{{ prettyAddress(result.address) }}</NuxtLink
+          >
+        </li>
+      </ul>
+    </div>
+    <div
+      class="search-results"
+      v-else-if="!cityResults.length && !loading && query.trim()"
+    >
+      <div class="search-results-header lotl-font">
+        <Icon icon="location_pin" size="1.2lh" /> No location found! Try a
+        different query.
+      </div>
+    </div>
+    <div class="search-results" v-else-if="loading">
+      <div class="search-results-header lotl-font">
+        <Icon icon="loading-alt" size="1.2lh" />Loading...
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.weather-search-page {
+  margin: 0 auto;
+  margin-top: 64px;
+  padding: 2rem;
+  max-width: 1200px;
+  min-height: 80vh;
+  justify-content: center;
+}
+
+.search-bar {
+  width: 100%;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.search-input-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+
+  > input {
+    padding: 0.75rem;
+    font-size: 1rem;
+    width: 100%;
+    display: block;
+    border: none;
+    outline: none;
+    background: var(--surface);
+    border-radius: 8px;
+    font-family: inherit;
+    color: inherit;
+  }
+}
+
+.search-icon {
+  position: absolute;
+  top: 0;
+  left: -24px;
+  transform: translateY(-50%);
+}
+
+.search-results-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: bold;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+.search-results {
+  max-width: 600px;
+  margin: 0 auto;
+  margin-top: 1.5rem;
+  > ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    > li {
+      margin-bottom: 0.5rem;
+      color: var(--primary);
+    }
+  }
+}
+</style>
+
+<script setup lang="ts">
+import { prettyAddress, search } from "@/utils/weather/nominatim";
+import { debounce } from "@echolotl/utils";
+import Icon from "~/components/ui/Icon.vue";
+const query = ref("");
+const results = ref<Awaited<ReturnType<typeof search>>>([]);
+const loading = ref(false);
+const cityResults = computed(() => {
+  const seen = new Set<string>();
+  return results.value.filter((result) => {
+    const { city, town, village, municipality } = result.address;
+    if (!(city || town || village || municipality)) return false;
+
+    const label = prettyAddress(result.address).toLocaleLowerCase();
+    if (seen.has(label)) return false;
+    seen.add(label);
+    return true;
+  });
+});
+const debouncedSearch = debounce(async (value: string) => {
+  results.value = value ? await search(value) : [];
+  loading.value = false;
+}, 300);
+const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
+
+watch(query, (value) => {
+  loading.value = true;
+  debouncedSearch(value);
+});
+onScopeDispose(debouncedSearch.cancel);
+</script>

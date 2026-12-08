@@ -2,6 +2,7 @@ import type {
   PicrossHints,
   PicrossSolveResult,
 } from "@echolotl/picross/solver";
+import { debounce } from "@echolotl/utils";
 import type {
   SolverWorkerRequest,
   SolverWorkerResponse,
@@ -21,7 +22,6 @@ export function usePicrossSolver() {
   const suggestionsError = ref(false);
 
   let worker: Worker | null = null;
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let longRunningTimer: ReturnType<typeof setTimeout> | undefined;
 
   function stopWorker() {
@@ -79,12 +79,14 @@ export function usePicrossSolver() {
     current.postMessage(request);
   }
 
+  const debouncedRun = debounce(run, DEBOUNCE_MS);
+
   function solve(
     hints: PicrossHints,
     size: { width: number; height: number },
     solution: boolean[][],
   ) {
-    clearTimeout(debounceTimer);
+    debouncedRun.cancel();
     stopWorker();
     result.value = null;
     suggestions.value = null;
@@ -97,11 +99,11 @@ export function usePicrossSolver() {
       solution: solution.map((row) => [...row]),
     };
     solving.value = true;
-    debounceTimer = setTimeout(() => run(request), DEBOUNCE_MS);
+    debouncedRun(request);
   }
 
   function cancel() {
-    clearTimeout(debounceTimer);
+    debouncedRun.cancel();
     stopWorker();
     solving.value = false;
     findingSuggestions.value = false;
