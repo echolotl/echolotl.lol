@@ -41,6 +41,26 @@ export interface Art {
   nsfw?: boolean;
 }
 
+export type ArtArchiveEntry = Pick<
+  Art,
+  | "slug"
+  | "created_at"
+  | "modified_at"
+  | "character"
+  | "related_characters"
+  | "title"
+  | "tags"
+  | "pinned"
+  | "artist"
+  | "sketch"
+  | "nsfw"
+> & {
+  imageSource: string | undefined;
+  hasGallery: boolean;
+  hasVariants: boolean;
+  firstImageHasVariants: boolean;
+};
+
 export interface ArtImageVariant {
   image_url: string;
   thumbnail_url?: string;

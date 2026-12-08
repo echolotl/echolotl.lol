@@ -115,7 +115,7 @@ export async function searchArtworks(searchTerm: string) {
     .all();
 }
 
-export function isEcholotlArtwork(artwork: Art): boolean {
+export function isEcholotlArtwork(artwork: Pick<Art, "artist">): boolean {
   return (
     !artwork.artist || artwork.artist.name.trim().toLowerCase() === "echolotl"
   );

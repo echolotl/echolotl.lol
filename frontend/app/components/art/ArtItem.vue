@@ -77,12 +77,12 @@
 </template>
 
 <script setup lang="ts">
-import type { Art } from "~~/types";
+import type { Art, ArtArchiveEntry } from "~~/types";
 import Icon from "~/components/ui/Icon.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification.js";
 
 const props = defineProps<{
-  artwork: Art;
+  artwork: Art | ArtArchiveEntry;
   showMetadata?: boolean;
   showCharacterBadge?: boolean;
   /** Concrete color for the hover border; defaults to the primary color. */
@@ -99,6 +99,7 @@ const imageLoadError = ref(false);
 const imageLoaded = ref(false);
 const imageElement = ref<HTMLImageElement | null>(null);
 const imageSource = computed(() => {
+  if ("imageSource" in props.artwork) return props.artwork.imageSource;
   const image = props.artwork.images[0];
   if (!image) return undefined;
   return image.thumbnail_url || image.image_url;
@@ -155,10 +156,13 @@ const { url: filterUrl } = useSketchFilter(() => ({
 }));
 
 const hasVariants = computed(() => {
+  if ("firstImageHasVariants" in props.artwork)
+    return props.artwork.firstImageHasVariants;
   return (props.artwork.images?.[0]?.variants?.length || 0) > 0;
 });
 
 const hasMultipleImages = computed(() => {
+  if ("hasGallery" in props.artwork) return props.artwork.hasGallery;
   return (props.artwork.images?.length || 0) > 1;
 });
 </script>

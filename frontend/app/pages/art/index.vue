@@ -249,6 +249,7 @@ import ArtGrid from "~/components/art/ArtGrid.vue";
 import AgeGateModal from "~/components/art/AgeGateModal.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification";
 import ActivityHeatmap from "~/components/ui/ActivityHeatmap.vue";
+import type { ArtArchiveEntry } from "~~/types";
 type SortBy = "created" | "added" | "alphabetical" | "whatever";
 const METADATA_FILTERS = ["sketches", "gallery", "variants"] as const;
 type MetadataFilter = (typeof METADATA_FILTERS)[number];
@@ -503,8 +504,8 @@ const filtersToText = computed(() => {
       ? activeFilters.value[0] === "title"
         ? `"${filters.value.title}"`
         : activeFilters.value.length === 1
-          ? FILTER_NAMES[activeFilters.value[0]]
-          : `No ${FILTER_NAMES[excludedMetadataFilters.value[0]]}`
+          ? FILTER_NAMES[activeFilters.value[0]!]
+          : `No ${FILTER_NAMES[excludedMetadataFilters.value[0]!]}`
       : filterCount > 1
         ? `${filterCount} Filters`
         : "";
@@ -524,6 +525,25 @@ const { data: allArtworks } = await useAsyncData(
   () => getArtworks(),
   {
     server: true,
+    transform: (artworks): ArtArchiveEntry[] =>
+      artworks.map((artwork) => ({
+        slug: artwork.slug,
+        created_at: artwork.created_at,
+        modified_at: artwork.modified_at,
+        character: artwork.character,
+        related_characters: artwork.related_characters,
+        title: artwork.title,
+        tags: artwork.tags,
+        pinned: artwork.pinned,
+        artist: artwork.artist && { name: artwork.artist.name },
+        sketch: artwork.sketch,
+        nsfw: artwork.nsfw,
+        imageSource:
+          artwork.images[0]?.thumbnail_url || artwork.images[0]?.image_url,
+        hasGallery: artwork.images.length > 1,
+        hasVariants: artwork.images.some((image) => !!image.variants?.length),
+        firstImageHasVariants: !!artwork.images[0]?.variants?.length,
+      })),
   },
 );
 
@@ -591,7 +611,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
-    const hasGallery = artwork.images.length > 1;
+    const hasGallery = artwork.hasGallery;
     if (
       (filters.value.gallery && !hasGallery) ||
       (isMetadataFilterExcluded("gallery") && hasGallery)
@@ -599,9 +619,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
-    const hasVariants = artwork.images.some(
-      (image) => image.variants && image.variants.length > 0,
-    );
+    const hasVariants = artwork.hasVariants;
     if (
       (filters.value.variants && !hasVariants) ||
       (isMetadataFilterExcluded("variants") && hasVariants)
@@ -680,7 +698,7 @@ useSeoMeta({
   position: absolute;
   display: flex;
   position-area: bottom span-x-start;
-  margin: 0.25rem 0;
+  margin: 0.15rem 0;
   border: none;
   padding: 0;
   background: none;
@@ -692,8 +710,6 @@ useSeoMeta({
     padding: 0.5rem;
     width: 430px;
     inset: auto;
-    border-top: 2px solid var(--primary);
-    box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
   }
 
   .filter-controls {
