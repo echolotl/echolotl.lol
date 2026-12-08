@@ -2,11 +2,7 @@
 
 This repository contains echolotl.lol's source as a Bun workspace. You could build it but idk why you would...
 
-The backend is written using Elysia and runs on Bun.
-
-This is a running log of the services currently contained in this monorepo. You can see the shared packages' descriptions in the [package's folder's README](./packages/README.md).
-
-Shared backend and frontend API types live in the `@echolotl/types` workspace package.
+Below is a running log of the services currently contained in this monorepo. You can see the shared packages' descriptions in the [package's folder's README](./packages/README.md).
 
 | Service    | Description                                                                                                                                                                                                                                                                        |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
