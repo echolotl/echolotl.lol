@@ -1,7 +1,11 @@
 <template>
   <div class="weather-search-page">
     <div class="search-bar">
-      <div class="search-input-wrapper" :style="{ filter: filterUrl }">
+      <div
+        class="search-input-wrapper"
+        :style="{ filter: filterUrl }"
+        :data-loading="loading"
+      >
         <Icon class="search-icon" icon="search" size="2lh" />
         <input v-model="query" type="text" placeholder="Enter location..." />
       </div>
@@ -90,6 +94,12 @@
   max-width: 600px;
   margin: 0 auto;
 
+  &[data-loading="true"] > input {
+    background: radial-gradient(at bottom, var(--primary), var(--surface) 25%);
+    background-size: 200% 200%;
+    animation: loading 1.5s linear infinite;
+  }
+
   > input {
     padding: 0.75rem;
     font-size: 1rem;
@@ -97,7 +107,7 @@
     display: block;
     border: none;
     outline: none;
-    background: var(--surface);
+    background: radial-gradient(at bottom, var(--surface), var(--surface) 25%);
     border-radius: 12px;
     font-family: inherit;
     color: inherit;
@@ -126,7 +136,7 @@
 .search-results-header {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.4rem;
   font-weight: bold;
   font-size: 0.875rem;
   color: var(--text-secondary);
@@ -146,6 +156,15 @@
     }
   }
 }
+
+@keyframes loading {
+  0% {
+    background-position: -50% 50%;
+  }
+  100% {
+    background-position: 150% 50%;
+  }
+}
 </style>
 
 <script setup lang="ts">
@@ -156,6 +175,7 @@ import {
   getRecentPlaces,
   addRecentPlace,
   reverse,
+  type NominatimStoredPlace,
 } from "@/utils/weather/nominatim";
 import { debounce } from "@echolotl/utils";
 import Icon from "~/components/ui/Icon.vue";
@@ -179,7 +199,7 @@ const debouncedSearch = debounce(async (value: string) => {
   results.value = value ? await search(value) : [];
   loading.value = false;
 }, 300);
-const recentPlaces = ref(getRecentPlaces());
+const recentPlaces = ref<NominatimStoredPlace[]>([]);
 const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
 
 watch(query, (value) => {
@@ -187,6 +207,9 @@ watch(query, (value) => {
   debouncedSearch(value);
 });
 onScopeDispose(debouncedSearch.cancel);
+onMounted(() => {
+  recentPlaces.value = getRecentPlaces();
+});
 
 function userLocation() {
   if (!navigator.geolocation) return;

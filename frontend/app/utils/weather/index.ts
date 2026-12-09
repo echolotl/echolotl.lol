@@ -372,4 +372,22 @@ export class WeatherScene extends Scene {
     super(camera);
     this._cycle = 0;
   }
+
+  /** Sets the cycle from a Date whose UTC fields hold the location's local time. */
+  setTimeOfDay(date: Date): void {
+    this.cycle =
+      (date.getUTCHours() * 3600 +
+        date.getUTCMinutes() * 60 +
+        date.getUTCSeconds()) /
+      86400;
+  }
+
+  /** 0 at night, 1 at midday. Scenes can use this to blend day/night visuals. */
+  get daylight(): number {
+    return Math.max(0, Math.min(1, 0.5 - Math.cos(this._cycle * Math.PI * 2)));
+  }
+
+  get isNight(): boolean {
+    return this.daylight < 0.5;
+  }
 }

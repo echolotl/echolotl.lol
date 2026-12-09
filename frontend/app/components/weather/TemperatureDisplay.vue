@@ -1,16 +1,25 @@
 <template>
-  <div
-    class="temperature-display"
-    :aria-label="`${degree}°${unit}`"
-    aria-hidden="true"
-  >
-    <span
-      v-for="(glyph, index) in temperatureGlyphs"
-      :key="index"
-      :class="{ glyph: glyph.style }"
-      :style="glyph.style"
-      >{{ glyph.style ? "" : glyph.character }}</span
-    >
+  <div class="temperature-display">
+    <template v-for="(glyph, index) in temperatureGlyphs" :key="index">
+      <button
+        v-if="index === temperatureGlyphs.length - 1"
+        class="unit"
+        type="button"
+        :aria-label="`${degree} degrees ${unit === 'C' ? 'Celsius' : 'Fahrenheit'}; switch to ${unit === 'C' ? 'Fahrenheit' : 'Celsius'}`"
+        @click="emit('unitchange', unit === 'C' ? 'F' : 'C')"
+      >
+        <span :class="{ glyph: glyph.style }" :style="glyph.style">{{
+          glyph.style ? "" : glyph.character
+        }}</span>
+      </button>
+      <span
+        v-else
+        aria-hidden="true"
+        :class="{ glyph: glyph.style }"
+        :style="glyph.style"
+        >{{ glyph.style ? "" : glyph.character }}</span
+      >
+    </template>
   </div>
 </template>
 
@@ -23,6 +32,9 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const emit = defineEmits<{
+  unitchange: [unit: "C" | "F"];
+}>();
 
 class TemperatureDisplayFont {
   static font = {
@@ -136,7 +148,7 @@ class TemperatureDisplayFont {
         top: 105,
         width: 16,
         height: 17,
-        baselineOffset: 0,
+        baselineOffset: 32,
       },
       "-": {
         left: 25,
@@ -219,6 +231,15 @@ const temperatureGlyphs = computed(() =>
 .temperature-display {
   display: inline-flex;
   align-items: flex-end;
+}
+
+.unit {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 .glyph {

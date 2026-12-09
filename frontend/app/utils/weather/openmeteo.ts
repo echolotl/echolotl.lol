@@ -20,6 +20,7 @@ const DAILY_VARIABLES = [
   "precipitation_probability_max",
   "precipitation_sum",
 ];
+const TEMPERATURE_UNIT_STORAGE_KEY = "weather:temperature_unit";
 
 export type WeatherResponse = {
   location: {
@@ -51,7 +52,7 @@ export type WeatherResponse = {
   };
 };
 
-type WeatherCode =
+export type WeatherCode =
   | 0
   | 1
   | 2
@@ -79,7 +80,8 @@ type WeatherCode =
   | 86
   | 95
   | 96
-  | 99;
+  | 99
+  | 481; // echolotl in position weighted (unknown)
 
 export function formatWeatherCode(code: WeatherCode): string {
   switch (code) {
@@ -139,7 +141,142 @@ export function formatWeatherCode(code: WeatherCode): string {
       return "Thunderstorm With Hail";
     case 99:
       return "Severe Thunderstorm";
+    case 481:
+      return "Unknown";
   }
+}
+
+export function weatherCodeToLargeIcon(
+  code: WeatherCode,
+  night: boolean,
+): string {
+  switch (code) {
+    case 0:
+      return night ? "clear_night" : "clear_day";
+    case 1:
+      return night ? "partlycloudy_night" : "partlycloudy_day";
+    case 2:
+      return night ? "cloudy_night" : "cloudy_day";
+    case 3:
+      return "overcast";
+    case 45:
+      return "fog";
+    case 48:
+      return "freezingfog";
+    case 51:
+      return "lightdrizzle";
+    case 53:
+      return "drizzle";
+    case 55:
+      return "heavydrizzle";
+    case 56:
+      return "lightfreezingrain";
+    case 57:
+      return "heavyfreezingrain";
+    case 61:
+      return "lightrain";
+    case 63:
+      return "rain";
+    case 65:
+      return "heavyrain";
+    case 66:
+      return "lightfreezingrain";
+    case 67:
+      return "heavyfreezingrain";
+    case 71:
+    case 73:
+    case 75:
+      return "snow";
+    case 77:
+      return "snow";
+    case 80:
+      return "lightrain";
+    case 81:
+      return "rain";
+    case 82:
+      return "heavyrain";
+    case 85:
+    case 86:
+      return "snow";
+    case 95:
+      return "tstorm";
+    case 96:
+    case 99:
+      return "tstorm";
+    case 481:
+      return "unknown";
+  }
+}
+
+export function weatherCodeToIcon(code: WeatherCode, night: boolean): string {
+  switch (code) {
+    case 0:
+      return night ? "clear_night" : "clear_day";
+    case 1:
+      return night ? "partlycloudy_night" : "partlycloudy_day";
+    case 2:
+      return night ? "cloudy_night" : "cloudy_day";
+    case 3:
+      return "overcast";
+    case 45:
+      return "fog";
+    case 48:
+      return "fogice";
+    case 51:
+      return "drizzle_light";
+    case 53:
+      return "drizzle";
+    case 55:
+      return "drizzle_heavy";
+    case 56:
+      return "freezingrain_light";
+    case 57:
+      return "freezingrain_heavy";
+    case 61:
+      return "rain_light";
+    case 63:
+      return "rain";
+    case 65:
+      return "rain_heavy";
+    case 66:
+      return "freezingrain_light";
+    case 67:
+      return "freezingrain_heavy";
+    case 71:
+    case 73:
+    case 75:
+    case 77:
+      return "snow";
+    case 80:
+      return "rain_light";
+    case 81:
+      return "rain";
+    case 82:
+      return "rain_heavy";
+    case 85:
+    case 86:
+      return "snow";
+    case 95:
+    case 96:
+    case 99:
+      return "thunderstorm";
+    case 481:
+      return "unknown";
+  }
+}
+
+export function weatherCodeToLargeIconUrl(
+  code: WeatherCode,
+  night: boolean,
+): string {
+  return `/images/weather/icons/weather_large/${weatherCodeToLargeIcon(code, night)}.webp`;
+}
+
+export function weatherCodeToIconUrl(
+  code: WeatherCode,
+  night: boolean,
+): string {
+  return `/images/weather/icons/weather/${weatherCodeToIcon(code, night)}.webp`;
 }
 
 export async function getWeather(
@@ -199,4 +336,17 @@ export async function getWeather(
       precipitationSum: Array.from(daily.variables(3)!.valuesArray() ?? []),
     },
   };
+}
+
+export function getTemperatureUnit(): "F" | "C" {
+  return localStorage.getItem(TEMPERATURE_UNIT_STORAGE_KEY) === "C" ? "C" : "F";
+}
+
+export function setTemperatureUnit(unit: "F" | "C") {
+  localStorage.setItem(TEMPERATURE_UNIT_STORAGE_KEY, unit);
+}
+
+export function toggleTemperatureUnit() {
+  const currentUnit = getTemperatureUnit();
+  setTemperatureUnit(currentUnit === "C" ? "F" : "C");
 }
