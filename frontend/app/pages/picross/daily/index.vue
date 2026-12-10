@@ -144,7 +144,7 @@ import {
   FIRST_GAME_DATE,
 } from "@echolotl/picross/daily";
 import { daysBetweenDateKeys, getDateKey } from "@echolotl/utils/calendar";
-import { formatTime } from "@echolotl/utils";
+import { formatTimeAmount } from "@echolotl/utils";
 import { loadPicrossPuzzle } from "@echolotl/picross/file";
 import Icon from "~/components/ui/Icon.vue";
 
@@ -176,10 +176,12 @@ let observedDay = "";
 // Reactive clock so the countdown updates every tick
 const now = ref(new Date());
 
-const timeDisplay = computed(() => formatTime(game.value?.secondsElapsed ?? 0));
+const timeDisplay = computed(() =>
+  formatTimeAmount(game.value?.secondsElapsed ?? 0),
+);
 const timeTillNextGameDisplay = computed(() => {
   if (!game.value?.isCompleted) return "";
-  return formatTime(getSecondsUntilNextDay(now.value));
+  return formatTimeAmount(getSecondsUntilNextDay(now.value));
 });
 
 const puzzleNumber = computed(() =>
@@ -305,7 +307,7 @@ function useHint() {
 function copyWin() {
   if (!game.value || !game.value.isCompleted) return;
   const text = `
-  Nautilus' Picross #${puzzleNumber.value} [${game.value.size.width}x${game.value.size.height}] ${gaveUp.value ? "❌" : "👑"}\n⬜ ${game.value.moves}\n💡 ${game.value.hintsUsed}\n🕒 ${formatTime(game.value.secondsElapsed)}\n\nhttps://echolotl.lol/picross/daily
+  Nautilus' Picross #${puzzleNumber.value} [${game.value.size.width}x${game.value.size.height}] ${gaveUp.value ? "❌" : "👑"}\n⬜ ${game.value.moves}\n💡 ${game.value.hintsUsed}\n🕒 ${formatTimeAmount(game.value.secondsElapsed)}\n\nhttps://echolotl.lol/picross/daily
   `.trim();
   navigator.clipboard.writeText(text);
 }

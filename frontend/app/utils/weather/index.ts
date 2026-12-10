@@ -317,14 +317,12 @@ export class Scene {
     return true;
   }
 
-  draw(
-    ctx: RenderContext,
-    viewportWidth = ctx.canvas.width,
-    viewportHeight = ctx.canvas.height,
-  ): void {
+  draw(ctx: RenderContext): void {
+    const width = ctx.canvas.width;
+    const height = ctx.canvas.height;
     ctx.save();
     try {
-      ctx.translate(viewportWidth / 2, viewportHeight / 2);
+      ctx.translate(width / 2, height / 2);
       ctx.rotate(-this.camera.rotation);
       ctx.scale(this.camera.zoom, this.camera.zoom);
       ctx.translate(-this.camera.position.x, -this.camera.position.y);
@@ -380,14 +378,15 @@ export class WeatherScene extends Scene {
         date.getUTCMinutes() * 60 +
         date.getUTCSeconds()) /
       86400;
+    console.log(this.cycle);
   }
 
-  /** 0 at night, 1 at midday. Scenes can use this to blend day/night visuals. */
-  get daylight(): number {
-    return Math.max(0, Math.min(1, 0.5 - Math.cos(this._cycle * Math.PI * 2)));
+  override draw(ctx: RenderContext): void {
+    super.draw(ctx);
   }
 
-  get isNight(): boolean {
-    return this.daylight < 0.5;
+  override update(dt: number): void {
+    super.update(dt);
+    this._cycle = (this._cycle + dt / 86400) % 1;
   }
 }

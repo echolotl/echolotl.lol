@@ -1,8 +1,15 @@
 import { WeatherScene, type RenderContext } from "../index";
+import { SkyGradient } from "./parts/sky";
 
 /** Weather code 2 */
 export default class PartlyCloudyScene extends WeatherScene {
-  override draw(ctx: RenderContext, width: number, height: number) {
-    super.draw(ctx, width, height);
+  private sky: SkyGradient = new SkyGradient();
+  constructor() {
+    super();
+  }
+  override draw(ctx: RenderContext) {
+    super.draw(ctx);
+    this.sky.time = this.cycle;
+    this.sky.draw(ctx);
   }
 }

@@ -1,19 +1,24 @@
 <template>
   <div ref="weatherPage" class="weather-page">
-    <div class="weather-banner-container">
+    <div
+      class="weather-banner-container"
+      :class="{ loading: openmeteoLoading }"
+    >
       <div class="banner-overlay">
-        <div class="banner-content left" :style="{ filter: filterUrl }">
+        <div class="banner-content left">
           <div class="lotl-font location-title">
-            <template v-if="nominatimLoading"
-              ><Icon icon="loading-alt" /> Loading...
+            <template v-if="openmeteoLoading">
+              <Icon icon="loading-alt" /> Loading weather data...
             </template>
-
+            <template v-else-if="nominatimLoading">
+              <Icon icon="loading-alt" /> Loading location...</template
+            >
             <template v-else>
               <Icon icon="location_pin" />
               {{ address ? prettyAddress(address) : "" }}
             </template>
           </div>
-          <template v-if="!openmeteoLoading">
+          <template v-if="!openmeteoLoading && weather">
             <div class="info-section">
               <img
                 v-if="weather"
@@ -32,8 +37,13 @@
                 @unitchange="handleUnitChange"
               />
             </div>
-            <div class="info-section lotl-font">
-              {{ formatWeatherCode(weather?.current.weatherCode ?? 481) }}
+            <div class="info-section temp">
+              <div style="color: var(--text-secondary)">
+                since {{ formatTime(weather?.current.time) }}
+              </div>
+              <div class="lotl-font">
+                {{ formatWeatherCode(weather?.current.weatherCode ?? 481) }}
+              </div>
             </div>
             <div class="info-section temp">
               <div>
@@ -45,16 +55,28 @@
                 >
               </div>
               <div>
-                <span style="color: var(--text-secondary)">&uparrow; </span>
-                <span class="lotl-font" style="color: var(--orange)"
+                <span style="color: var(--text-secondary)"
+                  ><Icon
+                    icon="small-arrow"
+                    size="0.8lh"
+                    style="transform: rotate(-90deg)"
+                  />
+                </span>
+                <span class="lotl-font"
                   >{{
                     formatTemperature(weather?.daily.temperatureMax[0])
                   }}&deg;</span
                 >
               </div>
               <div>
-                <span style="color: var(--text-secondary)">&downarrow; </span>
-                <span class="lotl-font" style="color: var(--blue)"
+                <span style="color: var(--text-secondary)"
+                  ><Icon
+                    icon="small-arrow"
+                    size="0.8lh"
+                    style="transform: rotate(90deg); margin-left: 4px"
+                  />
+                </span>
+                <span class="lotl-font"
                   >{{
                     formatTemperature(weather?.daily.temperatureMin[0])
                   }}&deg;</span
@@ -64,10 +86,12 @@
             <div class="info-section precipitation">
               <div style="display: flex; align-items: center; gap: 4px">
                 <span
-                  :style="{
-                    color: `color-mix(in oklab, var(--text-secondary), var(--blue) ${weather?.daily.precipitationProbabilityMax[0] ?? 0}%)`,
-                  }"
-                  ><Icon icon="droplet" size="1lh"
+                  ><Icon
+                    icon="droplet"
+                    size="1lh"
+                    :style="{
+                      background: `linear-gradient(to top, var(--blue), var(--blue) ${weather?.daily.precipitationProbabilityMax[0] ?? 0}%, var(--text-secondary) ${weather?.daily.precipitationProbabilityMax[0] ?? 0}%, var(--text-secondary) 100%)`,
+                    }"
                 /></span>
                 <span
                   class="lotl-font"
@@ -92,7 +116,7 @@
             </div>
           </template>
         </div>
-        <div class="banner-content right">
+        <div class="banner-content right" :style="{ filter: filterUrl }">
           <div class="widget">hello</div>
           <div class="widget">hello</div>
         </div>
@@ -123,7 +147,7 @@ import { createWeatherScene } from "~/utils/weather/scenes";
 import TemperatureDisplay from "~/components/weather/TemperatureDisplay.vue";
 import Icon from "~/components/ui/Icon.vue";
 import { reverse, type NominatimAddress } from "~/utils/weather/nominatim";
-import { celsiusToFahrenheit } from "@echolotl/utils";
+import { celsiusToFahrenheit, formatTime } from "@echolotl/utils";
 
 const weatherPage = ref<HTMLElement | null>(null);
 const weatherBanner = ref<HTMLCanvasElement | null>(null);
@@ -139,7 +163,7 @@ const unit = ref<"F" | "C">("C");
 const route = useRoute();
 
 const nominatimLoading = ref(true);
-const openmeteoLoading = ref(false);
+const openmeteoLoading = ref(true);
 
 const address = ref<NominatimAddress | null>(null);
 const weather = ref<WeatherResponse | null>(null);
@@ -160,8 +184,12 @@ onMounted(() => {
     const canvas = weatherBanner.value;
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      const render = () => {
+      let lastFrameTime: number | undefined;
+      const render = (time: number) => {
         if (disposed) return;
+        const dt =
+          lastFrameTime === undefined ? 0 : (time - lastFrameTime) / 1000;
+        lastFrameTime = time;
         const dpr = window.devicePixelRatio || 1;
         const width = Math.round(bannerWidth * dpr);
         const height = Math.round(BANNER_HEIGHT * dpr);
@@ -170,10 +198,11 @@ onMounted(() => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        scene?.draw(ctx, bannerWidth, BANNER_HEIGHT);
+        scene?.update(dt);
+        scene?.draw(ctx);
         requestAnimationFrame(render);
       };
-      render();
+      requestAnimationFrame(render);
     }
   }
 
@@ -184,6 +213,7 @@ async function fetchWeatherData() {
   const loc = route.params.loc as string;
   const [lat, lon] = loc.split(",").map(Number);
   nominatimLoading.value = true;
+  openmeteoLoading.value = true;
   Promise.all([
     reverse(lat || 0, lon || 0)
       .then((location) => {
@@ -246,7 +276,9 @@ onUnmounted(() => {
   scene = null;
 });
 </script>
-<style scoped>
+<style scoped lang="scss">
+@use "../../assets/styles/vars.scss" as *;
+@use "sass:color";
 .weather-page {
   width: 100%;
   min-height: 100vh;
@@ -254,27 +286,31 @@ onUnmounted(() => {
 
 .weather-banner-container {
   position: relative;
+  isolation: isolate;
   width: 100%;
   height: 600px;
-  &::before {
+  &.loading::before {
     content: "";
     position: absolute;
+    z-index: 0;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     background: linear-gradient(
       to top in oklab,
-      rgba(from var(--orange) r g b / 0.25),
-      rgba(from var(--primary) r g b / 0.25),
-      transparent 75%
+      rgba(from var(--primary) r g b / 0.25) 0%,
+      transparent 25%
     );
     mask-image: url("/images/characters/nae/texture.png");
     mask-size: 64px;
+    mask-repeat: repeat;
+    animation: loading 2s linear infinite;
   }
   &::after {
     content: "";
     position: absolute;
+    z-index: 4;
     display: block;
     clear: both;
     mask-image: url("/images/sketch_divider.webp");
@@ -289,23 +325,33 @@ onUnmounted(() => {
     left: 0;
     transition: background-color 0.2s ease;
   }
+
+  canvas {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 .banner-overlay {
-  display: flex;
-  justify-content: center;
+  display: grid;
   margin: 0 auto;
-  align-items: flex-start;
   position: absolute;
+  grid-template-columns: 1fr 1fr;
+  z-index: 3;
   top: 96px;
   bottom: 16px;
   left: 0;
   right: 0;
   width: 100%;
   max-width: 1184px;
+  padding: 0 16px;
 
   .banner-content {
-    width: 50%;
+    &.left {
+      color: $foreground-light;
+      --text-secondary: #{color.scale($foreground-light, $alpha: -40%)};
+      filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+    }
 
     &.right {
       padding-bottom: 32px;
@@ -315,21 +361,20 @@ onUnmounted(() => {
       grid-template-rows: repeat(2, minmax(0, 1fr));
       gap: 32px;
       .widget {
-        width: 100%;
-        background: linear-gradient(
-          to bottom,
-          rgba(from var(--background) r g b / 0.5),
-          rgba(from var(--primary) r g b / 0.15)
-        );
-        backdrop-filter: blur(2px);
-        padding: 16px;
-        border-radius: 16px;
+        width: calc(100% - 56px);
+        background: var(--background);
+        padding: 12px;
+        border-radius: 12px;
         position: relative;
         isolation: isolate;
-        box-shadow: inset 0 0 12px 2px rgba(255, 255, 255, 0.15);
-        border-top: 1px solid rgba(255, 255, 255, 0.3);
       }
     }
+  }
+
+  @media (max-width: 1300px) {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
   }
 }
 
@@ -338,7 +383,6 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-size: 1.25rem;
-  color: var(--text);
   margin-bottom: 16px;
 }
 .info-section {
@@ -354,6 +398,7 @@ onUnmounted(() => {
     content: "•";
     display: inline-block;
     width: 16px;
+    margin-left: -4px;
     text-align: center;
   }
 }
@@ -364,5 +409,14 @@ onUnmounted(() => {
   object-fit: contain;
   image-rendering: pixelated;
   margin-right: 8px;
+}
+
+@keyframes loading {
+  0% {
+    mask-position: 0 0;
+  }
+  100% {
+    mask-position: 64px 0;
+  }
 }
 </style>

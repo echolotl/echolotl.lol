@@ -21,7 +21,15 @@ export function formatDateTime(date: Date) {
   }).format(date);
 }
 
-export function formatTime(total: number) {
+export function formatTime(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    hour: "numeric",
+    minute: "numeric",
+  }).format(date);
+}
+
+export function formatTimeAmount(total: number) {
   // in seconds
   const parts = [];
   const days = Math.floor(total / 86400);

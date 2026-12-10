@@ -9,9 +9,21 @@
         <Icon class="search-icon" icon="search" size="2lh" />
         <input v-model="query" type="text" placeholder="Enter location..." />
       </div>
+      <p
+        class="text-secondary"
+        style="
+          max-width: 600px;
+          margin: 0 auto;
+          text-align: right;
+          margin-top: 12px;
+          padding-left: 24px;
+        "
+      >
+        Search provided by OpenStreetMap Nominatim
+      </p>
     </div>
-    <div class="search-results" v-if="cityResults.length && !loading">
-      <div class="search-results-header lotl-font">
+    <div class="search-section results" v-if="cityResults.length && !loading">
+      <div class="search-section-header lotl-font">
         <Icon icon="location_pin" size="1.2lh" /> Search Results
       </div>
       <ul>
@@ -26,21 +38,21 @@
       </ul>
     </div>
     <div
-      class="search-results"
+      class="search-section"
       v-else-if="!cityResults.length && !loading && query.trim()"
     >
-      <div class="search-results-header lotl-font">
+      <div class="search-section-header lotl-font">
         <Icon icon="location_pin" size="1.2lh" /> No location found! Try a
         different query.
       </div>
     </div>
-    <div class="search-results" v-else-if="loading">
-      <div class="search-results-header lotl-font">
+    <div class="search-section" v-else-if="loading">
+      <div class="search-section-header lotl-font">
         <Icon icon="loading-alt" size="1.2lh" />Loading...
       </div>
     </div>
-    <div class="search-results" v-if="recentPlaces.length">
-      <div class="search-results-header lotl-font">
+    <div class="search-section" v-if="recentPlaces.length">
+      <div class="search-section-header lotl-font">
         <Icon icon="time" size="1.2lh" /> Recent Places
       </div>
       <ul>
@@ -53,7 +65,7 @@
         </li>
       </ul>
     </div>
-    <div class="search-results">
+    <div class="search-section">
       <button class="location-button lotl-font" @click="userLocation">
         <template v-if="locationLoading">
           <Icon icon="loading-alt" size="1.2lh" /> Waiting for location...
@@ -133,7 +145,7 @@
   border-radius: 8px;
 }
 
-.search-results-header {
+.search-section-header {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -142,19 +154,20 @@
   color: var(--text-secondary);
   margin-bottom: 0.75rem;
 }
-.search-results {
+.search-section {
   max-width: 600px;
   margin: 0 auto;
-  margin-top: 1.5rem;
-  > ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    > li {
-      margin-bottom: 0.5rem;
-      color: var(--primary);
-    }
-  }
+}
+
+.search-section > ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.search-section > ul > li {
+  margin-bottom: 0.5rem;
+  color: var(--primary);
 }
 
 @keyframes loading {

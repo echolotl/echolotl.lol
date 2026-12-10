@@ -212,7 +212,7 @@ import {
   FIRST_GAME_DATE,
   getSecondsUntilNextDay,
 } from "@echolotl/picross/daily";
-import { formatTime, formatWithZeros } from "@echolotl/utils";
+import { formatTimeAmount, formatWithZeros } from "@echolotl/utils";
 import {
   getCalendarMonths,
   getDateKey,
@@ -234,7 +234,7 @@ const save = ref<PicrossSave | null>(null);
 const months = computed(() => getCalendarMonths(FIRST_GAME_DATE, today.value));
 const streak = computed(() => getPicrossStreak(save.value, today.value));
 const timeTillNextGame = computed(() =>
-  formatTime(getSecondsUntilNextDay(now.value)),
+  formatTimeAmount(getSecondsUntilNextDay(now.value)),
 );
 
 const now = ref(new Date());

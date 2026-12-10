@@ -1,8 +1,11 @@
 import { WeatherScene, type RenderContext } from "../index";
+import { OVERCAST_SKY_KEYFRAMES, SkyGradient } from "./parts/sky";
 
 /** Weather code 3 */
 export default class OvercastScene extends WeatherScene {
-  override draw(ctx: RenderContext, width: number, height: number) {
-    super.draw(ctx, width, height);
+  private sky = new SkyGradient(OVERCAST_SKY_KEYFRAMES);
+  override draw(ctx: RenderContext) {
+    this.sky.draw(ctx);
+    super.draw(ctx);
   }
 }
