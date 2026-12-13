@@ -277,6 +277,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 12px 8px rgba(from var(--solid) r g b / 0.25);
 
   .hero {
     max-height: 70vh;

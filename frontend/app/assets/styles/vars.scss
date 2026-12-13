@@ -1,16 +1,16 @@
 @use "sass:color";
 
-$foreground: #3f3f3f;
-$background: #282828;
-$surface: #1f1f1f;
-$distant: #121212;
+$foreground: hsl(330, 8%, 22%);
+$background: hsl(330, 12%, 15%);
+$surface: hsl(330, 15%, 10%);
+$distant: hsl(330, 18%, 6%);
 $solid: #000000;
 
-$foreground-light: #ededed;
-$background-light: #e0e0e0;
-$surface-light: #d6d6d6;
-$distant-light: #c0c0c0;
-$solid-light: #ffffff;
+$foreground-light: hsl(330, 12%, 90%);
+$background-light: hsl(330, 13%, 85%);
+$surface-light: hsl(330, 14%, 80%);
+$distant-light: hsl(330, 16%, 76%);
+$solid-light: hsl(330, 0%, 100%);
 
 $primary: #da39a4;
 $primary-light: color.mix($primary, black, 90%);
