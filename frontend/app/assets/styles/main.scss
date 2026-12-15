@@ -1,7 +1,6 @@
 @use "sass:color";
 @use "./vars.scss" as *;
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=Red+Hat+Display:ital,wght@0,300..900;1,300..900&display=swap");
-
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap');
 @font-face {
   font-family: "Lotl";
   src:
@@ -19,6 +18,9 @@ body {
   margin: 0;
   font-family: $body-font;
   line-height: 1.2;
+  font-optical-sizing: auto;
+  font-variation-settings:
+    "wdth" 100;
 }
 
 main:focus {
@@ -70,7 +72,7 @@ button {
   color: var(--text);
   font-family: $body-font;
   position: relative;
-  border: 2px solid var(--distant);
+  border: 2px solid transparent;
   background-color: var(--surface);
   padding: 0.5rem 0.75rem;
   font-size: var(--base-text);

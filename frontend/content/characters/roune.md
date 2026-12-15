@@ -1,6 +1,6 @@
 ---
 slug: roune
-name: Roune & Juice
+name: Roune
 species: Racoon
 height: 3' 10"
 created_at: "2026-05-24T00:00:00.000Z"
@@ -23,3 +23,5 @@ sitemap:
 <Callout type="info">
 This character's description and page is currently a WIP. There will be something here eventually.
 </Callout>
+
+roune and juice
