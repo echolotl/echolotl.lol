@@ -9,5 +9,9 @@ images:
   - id: ishes-blue
     image_url: /art/characters/ishes/ishes-blue.png
     thumbnail_url: /art/characters/ishes/thumbnails/ishes-blue.webp
+    variants:
+      - image_url: /art/characters/ishes/ishes-blue_blue.png
+        thumbnail_url: /art/characters/ishes/thumbnails/ishes-blue_blue.webp
+        label: Blue
 description: ishes is blue and maybe kindof transparent too
 character: ishes
