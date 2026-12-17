@@ -1,13 +1,13 @@
 slug: shiloh-kind-of-reference-sheetish
 created_at: "2026-12-13T07:06:55.584Z"
 modified_at: "2026-12-15T06:27:48.503Z"
+character: shiloh
 title: "Shiloh kind of reference sheetish "
+description: idk it kind of is minus colors. The flower is nice though
 pinned: false
-sketch: true
 nsfw: false
 images:
-  - id: shiloh-kind-of-reference-sheetish
-    image_url: /art/characters/shiloh/shiloh-kind-of-reference-sheetish.webp
+  - image_url: /art/characters/shiloh/shiloh-kind-of-reference-sheetish.webp
     thumbnail_url: /art/characters/shiloh/thumbnails/shiloh-kind-of-reference-sheetish.webp
-description: idk it kind of is minus colors. The flower is nice though
-character: shiloh
+    id: shiloh-kind-of-reference-sheetish
+sketch: true

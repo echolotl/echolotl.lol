@@ -46,7 +46,12 @@
 </template>
 
 <script setup lang="ts">
-import type { Art, ArtArchiveEntry } from "~~/types";
+import type {
+  Art,
+  ArtArchiveEntry,
+  ArtAudio,
+  ArtAudioArchiveEntry,
+} from "~~/types";
 import ArtItem from "~/components/art/ArtItem.vue";
 import AgeGateModal from "~/components/art/AgeGateModal.vue";
 import Icon from "~/components/ui/Icon.vue";
@@ -54,7 +59,7 @@ import { useAgeVerification } from "../../composables/useAgeVerification";
 import { calculateMasonry } from "~/utils/art";
 
 const props = defineProps<{
-  artworks: (Art | ArtArchiveEntry)[];
+  artworks: (Art | ArtArchiveEntry | ArtAudio | ArtAudioArchiveEntry)[];
   showMetadata?: boolean;
   showCharacterBadge?: boolean;
   outlineColor?: string;

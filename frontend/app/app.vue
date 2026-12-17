@@ -4,6 +4,7 @@
       <NuxtRouteAnnouncer />
       <NuxtPage />
     </NuxtLayout>
+    <AudioPlayer />
     <ClientOnly>
       <svg class="sr-only" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -30,6 +31,7 @@
 <script setup lang="ts">
 import { useAuth } from "~/composables/useAuth";
 import SketchFilterHost from "~/components/ui/SketchFilterHost.vue";
+import AudioPlayer from "~/components/layout/AudioPlayer.vue";
 
 const { fetchUser } = useAuth();
 

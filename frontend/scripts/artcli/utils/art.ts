@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { Logger } from "../../logger";
 import type { Art, ArtImage, Character } from "../../../types";
-import { context } from "./context";
+import { AUDIO_CONTENT_DIR, context } from "./context";
 import { ask } from "./cli";
 
 export function generateSlug(title: string): string {
@@ -257,20 +257,25 @@ export function isActualCharacter(slug: string): boolean {
 }
 
 export function slugExists(slug: string): boolean {
-  const artDir = path.join(process.cwd(), "content/art");
-  if (fs.existsSync(path.join(artDir, "general", `${slug}.yml`))) {
-    return true;
-  }
+  const contentDirs = [
+    path.join(process.cwd(), "content/art"),
+    path.join(process.cwd(), AUDIO_CONTENT_DIR),
+  ];
 
-  const charactersDir = path.join(artDir, "characters");
-  if (!fs.existsSync(charactersDir)) {
-    return false;
-  }
+  return contentDirs.some((contentDir) => {
+    if (fs.existsSync(path.join(contentDir, "general", `${slug}.yml`))) {
+      return true;
+    }
 
-  return fs
-    .readdirSync(charactersDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .some((entry) =>
-      fs.existsSync(path.join(charactersDir, entry.name, `${slug}.yml`)),
+    const charactersDir = path.join(contentDir, "characters");
+    return (
+      fs.existsSync(charactersDir) &&
+      fs
+        .readdirSync(charactersDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .some((entry) =>
+          fs.existsSync(path.join(charactersDir, entry.name, `${slug}.yml`)),
+        )
     );
+  });
 }

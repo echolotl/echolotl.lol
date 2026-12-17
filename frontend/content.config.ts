@@ -117,5 +117,41 @@ export default defineContentConfig({
         sketch: z.boolean().optional(),
       }),
     }),
+
+    artAudio: defineCollection({
+      source: "art-audio/**/*.{json,yml,yaml}",
+      type: "data",
+      schema: z
+        .object({
+          slug: z.string(),
+          created_at: z.string().datetime(),
+          modified_at: z.string().datetime(),
+          character: z.string().optional(),
+          title: z.string(),
+          description: z.string().optional(),
+          tags: z.array(z.string()).optional(),
+          pinned: z.boolean(),
+          artist: z
+            .object({
+              name: z.string(),
+              link: z.string().url().optional(),
+            })
+            .optional(),
+          bpm: z.number().positive().optional(),
+          genre: z.string().optional(),
+          audio_url: z.string().url(),
+          variants: z
+            .array(
+              z.object({
+                audio_url: z.string().url(),
+                label: z.string().optional(),
+              }),
+            )
+            .optional(),
+          cover_image_url: z.string().url().optional(),
+          cover_thumbnail_url: z.string().url().optional(),
+        })
+        .strict(),
+    }),
   },
 });

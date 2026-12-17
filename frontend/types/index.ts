@@ -41,6 +41,29 @@ export interface Art {
   nsfw?: boolean;
 }
 
+export interface ArtAudio {
+  slug: string;
+  created_at: string;
+  modified_at: string;
+  character?: string;
+  title: string;
+  description?: string;
+  tags?: string[];
+  pinned: boolean;
+  artist?: Artist;
+  bpm?: number;
+  genre?: string;
+  audio_url: string;
+  variants?: ArtAudioVariant[];
+  cover_image_url?: string;
+  cover_thumbnail_url?: string;
+}
+
+export interface ArtAudioVariant {
+  audio_url: string;
+  label?: string;
+}
+
 export type ArtArchiveEntry = Pick<
   Art,
   | "slug"
@@ -59,6 +82,27 @@ export type ArtArchiveEntry = Pick<
   hasGallery: boolean;
   hasVariants: boolean;
   firstImageHasVariants: boolean;
+};
+
+export type ArtAudioArchiveEntry = Pick<
+  ArtAudio,
+  | "slug"
+  | "created_at"
+  | "modified_at"
+  | "character"
+  | "title"
+  | "tags"
+  | "pinned"
+  | "artist"
+  | "bpm"
+  | "genre"
+  | "audio_url"
+  | "variants"
+  | "cover_image_url"
+  | "cover_thumbnail_url"
+> & {
+  imageSource: string | undefined;
+  hasVariants: boolean;
 };
 
 export interface ArtImageVariant {

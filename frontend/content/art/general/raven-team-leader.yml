@@ -2,13 +2,13 @@ slug: raven-team-leader
 created_at: "2026-12-10T23:06:36.510Z"
 modified_at: "2026-12-15T06:27:48.545Z"
 title: raven team leader
-pinned: false
-sketch: true
-nsfw: false
-images:
-  - id: raven-team-leader
-    image_url: /art/general/raven-team-leader.webp
-    thumbnail_url: /art/general/thumbnails/raven-team-leader.webp
 description: the first of many (?)
 tags:
   - video game
+pinned: false
+nsfw: false
+images:
+  - image_url: /art/general/raven-team-leader.webp
+    thumbnail_url: /art/general/thumbnails/raven-team-leader.webp
+    id: raven-team-leader
+sketch: true

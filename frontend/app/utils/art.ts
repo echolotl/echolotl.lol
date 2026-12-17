@@ -1,4 +1,4 @@
-import type { Art } from "~~/types";
+import type { Art, ArtAudio, Artist } from "~~/types";
 
 /**
  * Get all artworks
@@ -24,6 +24,12 @@ export async function getArtworks(
     }
   }
   return await query.all();
+}
+
+export async function getAudioArtworks(): Promise<ArtAudio[]> {
+  return await queryCollection("artAudio")
+    .order("created_at", "DESC")
+    .all();
 }
 
 export async function getArtworkBySlug(slug: string): Promise<Art | null> {
@@ -115,7 +121,7 @@ export async function searchArtworks(searchTerm: string) {
     .all();
 }
 
-export function isEcholotlArtwork(artwork: Pick<Art, "artist">): boolean {
+export function isEcholotlArtwork(artwork: { artist?: Artist }): boolean {
   return (
     !artwork.artist || artwork.artist.name.trim().toLowerCase() === "echolotl"
   );

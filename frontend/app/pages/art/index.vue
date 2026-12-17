@@ -249,7 +249,11 @@ import ArtGrid from "~/components/art/ArtGrid.vue";
 import AgeGateModal from "~/components/art/AgeGateModal.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification";
 import ActivityHeatmap from "~/components/ui/ActivityHeatmap.vue";
-import type { Art, ArtArchiveEntry } from "~~/types";
+import type {
+  ArtArchiveEntry,
+  ArtAudioArchiveEntry,
+} from "~~/types";
+import { getArtworks, getAudioArtworks } from "~/utils/art";
 
 /** The sorting options for artworks */
 type SortBy = "created" | "added" | "alphabetical" | "whatever";
@@ -522,11 +526,13 @@ const filtersToText = computed(() => {
 
 const { data: allArtworks } = await useAsyncData(
   "all-art",
-  () => getArtworks(),
-  {
-    server: true,
-    transform: (artworks): ArtArchiveEntry[] =>
-      artworks.map((artwork) => ({
+  async () => {
+    const [artworks, audioArtworks] = await Promise.all([
+      getArtworks(),
+      getAudioArtworks(),
+    ]);
+
+    const artworkEntries: ArtArchiveEntry[] = artworks.map((artwork) => ({
         slug: artwork.slug,
         created_at: artwork.created_at,
         modified_at: artwork.modified_at,
@@ -543,19 +549,43 @@ const { data: allArtworks } = await useAsyncData(
         hasGallery: artwork.images.length > 1,
         hasVariants: artwork.images.some((image) => !!image.variants?.length),
         firstImageHasVariants: !!artwork.images[0]?.variants?.length,
-      })),
+      }));
+    const audioEntries: ArtAudioArchiveEntry[] = audioArtworks.map((audio) => ({
+      slug: audio.slug,
+      created_at: audio.created_at,
+      modified_at: audio.modified_at,
+      character: audio.character,
+      title: audio.title,
+      tags: audio.tags,
+      pinned: audio.pinned,
+      artist: audio.artist && { name: audio.artist.name },
+      bpm: audio.bpm,
+      genre: audio.genre,
+      audio_url: audio.audio_url,
+      variants: audio.variants,
+      cover_image_url: audio.cover_image_url,
+      cover_thumbnail_url: audio.cover_thumbnail_url,
+      imageSource: audio.cover_thumbnail_url || audio.cover_image_url,
+      hasVariants: !!audio.variants?.length,
+    }));
+
+    return [...artworkEntries, ...audioEntries];
   },
+  { server: true },
 );
 
-const pinnedArtworks = computed<ArtArchiveEntry[]>(() =>
+const pinnedArtworks = computed<(ArtArchiveEntry | ArtAudioArchiveEntry)[]>(() =>
   (allArtworks.value || []).filter(
-    (artwork: ArtArchiveEntry) =>
-      artwork.pinned 
+    (artwork: ArtArchiveEntry | ArtAudioArchiveEntry) => artwork.pinned,
   ),
 );
 
 const filteredArtworks = computed(() => {
-  const artworks = (allArtworks.value || []).filter((artwork: ArtArchiveEntry) => {
+  const artworks = (allArtworks.value || []).filter((artwork) => {
+    const relatedCharacters =
+      "related_characters" in artwork ? artwork.related_characters : undefined;
+    const isSketch = "sketch" in artwork && !!artwork.sketch;
+    const isNsfw = "nsfw" in artwork && !!artwork.nsfw;
 
     // For each comment it explains why an artwork is filtered out:
 
@@ -563,7 +593,7 @@ const filteredArtworks = computed(() => {
     if (
       artwork.pinned ||
       !isEcholotlArtwork(artwork) ||
-      (!showNsfw.value && artwork.nsfw)
+      (!showNsfw.value && isNsfw)
     ) {
       return false;
     }
@@ -576,8 +606,8 @@ const filteredArtworks = computed(() => {
 
     // If the sketch filter is applied and not a sketch
     if (
-      (filters.value.sketches && !artwork.sketch) ||
-      (isMetadataFilterExcluded("sketches") && artwork.sketch)
+      (filters.value.sketches && !isSketch) ||
+      (isMetadataFilterExcluded("sketches") && isSketch)
     ) {
       return false;
     }
@@ -586,7 +616,7 @@ const filteredArtworks = computed(() => {
     if (
       filters.value.characterArt &&
       !artwork.character &&
-      !artwork.related_characters?.length
+      !relatedCharacters?.length
     ) {
       return false;
     }
@@ -594,13 +624,13 @@ const filteredArtworks = computed(() => {
     // If the general art filter is applied and the artwork has a character or related characters
     if (
       filters.value.generalArt &&
-      (artwork.character || artwork.related_characters?.length)
+      (artwork.character || relatedCharacters?.length)
     ) {
       return false;
     }
 
     // If the gallery filter is applied and the artwork doesn't have a gallery, or if the gallery filter is excluded and the artwork has a gallery
-    const hasGallery = artwork.hasGallery;
+    const hasGallery = "hasGallery" in artwork && artwork.hasGallery;
     if (
       (filters.value.gallery && !hasGallery) ||
       (isMetadataFilterExcluded("gallery") && hasGallery)
@@ -609,7 +639,10 @@ const filteredArtworks = computed(() => {
     }
 
     // If the variants filter is applied and the artwork doesn't have variants, or if the variants filter is excluded and the artwork has variants
-    const hasVariants = artwork.hasVariants;
+    const hasVariants =
+      "hasVariants" in artwork
+        ? artwork.hasVariants
+        : "variants" in artwork && !!artwork.variants?.length;
     if (
       (filters.value.variants && !hasVariants) ||
       (isMetadataFilterExcluded("variants") && hasVariants)
@@ -629,7 +662,7 @@ const filteredArtworks = computed(() => {
   });
 
   // ...and now we sort them all by the selected sort option!
-  return artworks.sort((firstArtwork: ArtArchiveEntry, secondArtwork: ArtArchiveEntry) => {
+  return artworks.sort((firstArtwork, secondArtwork) => {
     switch (filters.value.sortBy) {
       case "created":
         return (
@@ -653,7 +686,7 @@ const filteredArtworks = computed(() => {
 const artActivityData = computed(() => {
   const activitiesByDate: Record<string, { unit: string; count: number }[]> =
     {};
-  (allArtworks.value || []).forEach((artwork: Art) => {
+  (allArtworks.value || []).forEach((artwork) => {
     if (!isEcholotlArtwork(artwork)) return;
     // UTC, matching how the art detail page displays created_at; many dates are midnight UTC
     const date = new Date(artwork.created_at).toISOString().slice(0, 10);

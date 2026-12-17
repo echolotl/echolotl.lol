@@ -1,9 +1,15 @@
 // Small wrapper over web audio
 export function createSoundPlayer() {
-  let audioCtx: AudioContext | null = new AudioContext();
+  let audioCtx: AudioContext | null = null;
+
+  function getAudioContext() {
+    if (typeof AudioContext === "undefined") return null;
+    audioCtx ??= new AudioContext();
+    return audioCtx;
+  }
 
   async function load(url: string): Promise<AudioBuffer | null> {
-    const ctx = audioCtx;
+    const ctx = getAudioContext();
     if (!ctx) return null;
     try {
       const res = await fetch(url);
@@ -14,13 +20,15 @@ export function createSoundPlayer() {
   }
 
   function play(buffer: AudioBuffer | null | undefined, playbackRate = 1) {
-    if (!audioCtx || !buffer) return;
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const source = audioCtx.createBufferSource();
+    const ctx = getAudioContext();
+    if (!ctx || !buffer) return;
+    if (ctx.state === "suspended") ctx.resume();
+    const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = playbackRate;
-    source.connect(audioCtx.destination);
+    source.connect(ctx.destination);
     source.start(0);
+    return source;
   }
 
   function close() {

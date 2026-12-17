@@ -12,9 +12,9 @@ type UsageEntry = { command: string; description: string };
 const usages: Record<"commands" | "flags", UsageEntry[]> = {
   commands: [
     {
-      command: "add <image-paths...>",
+      command: "add <image/audio-paths...>",
       description:
-        "Adds a new piece of art with the specified image through an interactive questionnaire.",
+        "Adds artwork or audio art with the specified files through an interactive questionnaire.",
     },
     {
       command: "append <art-slug> <image-paths...>",

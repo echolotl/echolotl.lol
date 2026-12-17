@@ -39,27 +39,12 @@
         stroke="var(--distant)"
         stroke-width="3" />
     </svg>
-    <div
+    <Slider
       class="brightness-slider"
-      role="slider"
-      tabindex="0"
-      aria-label="Brightness"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      :aria-valuenow="Math.round(color.v * 100)"
-      aria-orientation="horizontal"
-      :class="{ 'pointer-focus': usingPointer }"
-      @blur="usingPointer = false"
-      @pointerdown="handleSliderPointerDown"
-      @pointermove="handleSliderPointerMove"
-      @pointerup="handleSliderPointerUp"
-      @pointercancel="handleSliderPointerUp"
-      @keydown="handleBrightnessKeydown">
-      <div class="track" :style="{ background: trackGradient }"></div>
-      <div
-        class="thumb"
-        :style="{ left: color.v * 100 + '%', background: hexColor }"></div>
-    </div>
+      v-model="color.v"
+      label="Brightness"
+      :track-background="trackGradient"
+      :thumb-color="hexColor" />
     <input
       class="color-input"
       type="text"
@@ -81,6 +66,7 @@ import {
   type HSVColor,
 } from "@echolotl/utils/color";
 import { onMounted, ref, watch } from "vue";
+import Slider from "./Slider.vue";
 
 const colorWheel = ref<HTMLCanvasElement | null>(null);
 
@@ -117,7 +103,6 @@ const usingPointer = ref(false);
 let heldPointerId: number | null = null;
 // Keeps the custom cursor while dragging outside the wheel
 const dragging = ref(false);
-let heldSliderPointerId: number | null = null;
 
 const model = defineModel<string>({ default: "#ffffff" });
 
@@ -250,10 +235,6 @@ function handlePointerUp(event: PointerEvent) {
   dragging.value = false;
 }
 
-function setBrightness(value: number) {
-  color.value = { ...color.value, v: Math.min(Math.max(value, 0), 1) };
-}
-
 function handleWheelKeydown(event: KeyboardEvent) {
   usingPointer.value = false;
   const step = event.shiftKey ? 10 : 2;
@@ -283,60 +264,12 @@ function handleWheelKeydown(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-function handleBrightnessKeydown(event: KeyboardEvent) {
-  usingPointer.value = false;
-  const step = event.shiftKey ? 0.1 : 0.01;
-  switch (event.key) {
-    case "ArrowLeft":
-    case "ArrowDown":
-      setBrightness(color.value.v - step);
-      break;
-    case "ArrowRight":
-    case "ArrowUp":
-      setBrightness(color.value.v + step);
-      break;
-    case "Home":
-      setBrightness(0);
-      break;
-    case "End":
-      setBrightness(1);
-      break;
-    default:
-      return;
-  }
-  event.preventDefault();
-}
-
-function updateBrightnessFromPointer(event: PointerEvent) {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  // Right end of the slider is full brightness
-  setBrightness((event.clientX - rect.left) / rect.width);
-}
-
-function handleSliderPointerDown(event: PointerEvent) {
-  usingPointer.value = true;
-  heldSliderPointerId = event.pointerId;
-  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  updateBrightnessFromPointer(event);
-}
-
-function handleSliderPointerMove(event: PointerEvent) {
-  if (heldSliderPointerId !== event.pointerId) return;
-  updateBrightnessFromPointer(event);
-}
-
-function handleSliderPointerUp(event: PointerEvent) {
-  if (heldSliderPointerId !== event.pointerId) return;
-  heldSliderPointerId = null;
-}
-
 onMounted(() => {
   drawColorWheel();
 });
 
 onBeforeUnmount(() => {
   heldPointerId = null;
-  heldSliderPointerId = null;
 });
 </script>
 
@@ -372,35 +305,7 @@ onBeforeUnmount(() => {
 }
 
 .brightness-slider {
-  position: relative;
-  flex-shrink: 0;
-  width: 175px;
-  height: 20px;
   margin-top: 8px;
-  touch-action: none;
-  cursor: pointer;
-}
-.brightness-slider .track {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 6px;
-  border-radius: 9999px;
-  width: 100%;
-  border: 2px solid var(--distant);
-}
-.brightness-slider .thumb {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 8px;
-  height: 24px;
-  border-radius: 9999px;
-  border: 2px solid var(--distant);
-  pointer-events: none;
-  transition: none;
-  transition: border-color 0.2s ease;
 }
 
 .color-picker [role="slider"]:focus:not(:focus-visible),

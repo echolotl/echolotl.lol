@@ -1,5 +1,6 @@
 export const ART_DIR = "public/art";
 export const CONTENT_DIR = "content/art";
+export const AUDIO_CONTENT_DIR = "content/art-audio";
 
 // Global state for the current execution context of the script.
 export const context = {

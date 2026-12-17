@@ -4,16 +4,27 @@
     class="art-item-container"
     :style="{ '--filter-url': filterUrl }"
   >
-    <nuxt-link
-      :to="`/art/${artwork.slug}`"
+    <component
+      :is="isAudioArt ? 'div' : 'NuxtLink'"
+      v-bind="!isAudioArt ? { to: `/art/${artwork.slug}` } : {}"
       class="art-item"
       :class="{ interacted: hasInteracted }"
-      :aria-label="`View Artwork: ${artwork.title}`"
+      :aria-label="
+        isAudioArt
+          ? `Audio artwork: ${artwork.title}`
+          : `View Artwork: ${artwork.title}`
+      "
+      :role="isAudioArt ? 'group' : undefined"
       @click="onClick"
       @mouseenter="hasInteracted = true"
       @focusin="hasInteracted = true"
     >
-      <div class="image" :title="artwork.title">
+      <AudioArtItem
+        v-if="isAudioArt"
+        :artwork="artwork as ArtAudio"
+        @dimensions="emit('dimensions', $event)"
+      />
+      <div v-else class="image" :title="artwork.title">
         <div class="image-outline" aria-hidden="true"></div>
         <div class="image-layer">
           <div
@@ -28,7 +39,7 @@
               v-if="imageSource && !imageLoadError"
               ref="imageElement"
               :src="imageSource"
-              :class="{ blurred: artwork.nsfw }"
+              :class="{ blurred: hasNsfw }"
               alt=""
               @load="onImageLoad"
               @error="onImageError"
@@ -36,7 +47,7 @@
             <span v-else class="image-error lotl-font">error :(</span>
           </div>
         </div>
-        <div v-if="showMetadata && hasMetadata" class="metadata">
+        <div v-if="!isAudioArt && showMetadata && hasMetadata" class="metadata">
           <div
             v-if="artwork.character && showCharacterBadge"
             class="metadata-icon"
@@ -47,7 +58,7 @@
           <div v-if="artwork.pinned" class="metadata-icon" title="Pinned">
             <Icon icon="pin" />
           </div>
-          <div v-if="artwork.sketch" class="metadata-icon" title="Sketch">
+          <div v-if="hasSketch" class="metadata-icon" title="Sketch">
             <Icon icon="sketch" />
           </div>
           <div v-if="hasVariants" class="metadata-icon" title="Has Variants">
@@ -67,22 +78,28 @@
           >
             <Icon icon="other" />
           </div>
-          <div v-if="artwork.nsfw" class="metadata-icon" title="NSFW Content">
+          <div v-if="hasNsfw" class="metadata-icon" title="NSFW Content">
             <Icon icon="r18" />
           </div>
         </div>
       </div>
-    </nuxt-link>
+    </component>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Art, ArtArchiveEntry } from "~~/types";
+import type {
+  Art,
+  ArtArchiveEntry,
+  ArtAudio,
+  ArtAudioArchiveEntry,
+} from "~~/types";
 import Icon from "~/components/ui/Icon.vue";
+import AudioArtItem from "~/components/art/AudioArtItem.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification.js";
 
 const props = defineProps<{
-  artwork: Art | ArtArchiveEntry;
+  artwork: Art | ArtArchiveEntry | ArtAudio | ArtAudioArchiveEntry;
   showMetadata?: boolean;
   showCharacterBadge?: boolean;
   /** Concrete color for the hover border; defaults to the primary color. */
@@ -98,26 +115,38 @@ const hasInteracted = ref(false);
 const imageLoadError = ref(false);
 const imageLoaded = ref(false);
 const imageElement = ref<HTMLImageElement | null>(null);
+const isAudioArt = computed(() => "audio_url" in props.artwork);
+const audioSource = computed(() =>
+  "audio_url" in props.artwork ? props.artwork.audio_url : undefined,
+);
 const imageSource = computed(() => {
   if ("imageSource" in props.artwork) return props.artwork.imageSource;
+  if ("audio_url" in props.artwork)
+    return props.artwork.cover_thumbnail_url || props.artwork.cover_image_url;
   const image = props.artwork.images[0];
   if (!image) return undefined;
   return image.thumbnail_url || image.image_url;
 });
+const hasSketch = computed(
+  () => "sketch" in props.artwork && !!props.artwork.sketch,
+);
+const hasNsfw = computed(() => "nsfw" in props.artwork && !!props.artwork.nsfw);
 const metadataCount = computed(
   () =>
     [
       props.artwork.character && props.showCharacterBadge,
       props.artwork.pinned,
-      props.artwork.sketch,
+      hasSketch.value,
+      isAudioArt.value,
       hasVariants.value,
       hasMultipleImages.value,
       !isEcholotlArtwork(props.artwork),
-      props.artwork.nsfw,
+      hasNsfw.value,
     ].filter(Boolean).length,
 );
 const hasMetadata = computed(() => metadataCount.value > 0);
 watch(imageSource, () => {
+  if (isAudioArt.value) return;
   imageLoadError.value = false;
   imageLoaded.value = false;
   emit("dimensions", 1);
@@ -136,6 +165,7 @@ function onImageError() {
 }
 
 onMounted(() => {
+  if (isAudioArt.value) return;
   if (!imageSource.value) {
     onImageError();
   } else if (imageElement.value?.complete) {
@@ -144,7 +174,7 @@ onMounted(() => {
   }
 });
 const { verified } = useAgeVerification();
-const locked = computed(() => !!props.artwork.nsfw && !verified.value);
+const locked = computed(() => hasNsfw.value && !verified.value);
 
 function onClick(event: MouseEvent) {
   if (!locked.value) return;
@@ -158,11 +188,16 @@ const { url: filterUrl } = useSketchFilter(() => ({
 const hasVariants = computed(() => {
   if ("firstImageHasVariants" in props.artwork)
     return props.artwork.firstImageHasVariants;
+  if ("audio_url" in props.artwork) {
+    if ("hasVariants" in props.artwork) return props.artwork.hasVariants;
+    return !!props.artwork.variants?.length;
+  }
   return (props.artwork.images?.[0]?.variants?.length || 0) > 0;
 });
 
 const hasMultipleImages = computed(() => {
   if ("hasGallery" in props.artwork) return props.artwork.hasGallery;
+  if ("audio_url" in props.artwork) return false;
   return (props.artwork.images?.length || 0) > 1;
 });
 </script>

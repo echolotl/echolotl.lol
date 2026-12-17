@@ -1,8 +1,18 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { Logger } from "../../logger";
-import type { Art, ArtImage, Artist } from "../../../types";
-import { context, ART_DIR, CONTENT_DIR } from "../utils/context";
+import type {
+  Art,
+  ArtAudio,
+  ArtImage,
+  Artist,
+} from "../../../types";
+import {
+  context,
+  ART_DIR,
+  AUDIO_CONTENT_DIR,
+  CONTENT_DIR,
+} from "../utils/context";
 import {
   validateImage,
   copyImage,
@@ -13,6 +23,7 @@ import {
 import {
   generateSlug,
   generateArtYAML,
+  formatYaml,
   isActualCharacter,
   slugExists,
 } from "../utils/art";
@@ -36,7 +47,36 @@ const IMAGE_EXTENSIONS = new Set([
   ".webp",
 ]);
 
-function expandImagePaths(args: string[]): string[] {
+const AUDIO_EXTENSIONS = new Set([
+  ".aac",
+  ".aiff",
+  ".alac",
+  ".flac",
+  ".m4a",
+  ".mp3",
+  ".ogg",
+  ".opus",
+  ".wav",
+  ".webm",
+  ".wma",
+]);
+
+type AudioDraft = Omit<ArtAudio, "modified_at"> & {
+  _audioSourcePath: string;
+  _variantSources: { source: string; destination: string }[];
+  _coverSourcePath?: string;
+  _coverDestinationPath?: string;
+  _coverThumbnailPath?: string;
+};
+
+function getMediaKind(filePath: string): "image" | "audio" | null {
+  const extension = path.extname(filePath).toLowerCase();
+  if (IMAGE_EXTENSIONS.has(extension)) return "image";
+  if (AUDIO_EXTENSIONS.has(extension)) return "audio";
+  return null;
+}
+
+function expandMediaPaths(args: string[]): string[] {
   return args.flatMap((arg) => {
     if (!fs.existsSync(arg) || !fs.statSync(arg).isDirectory()) {
       return [arg];
@@ -47,11 +87,337 @@ function expandImagePaths(args: string[]): string[] {
       .filter(
         (entry) =>
           entry.isFile() &&
-          IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()),
+          getMediaKind(entry.name) !== null,
       )
       .map((entry) => path.join(arg, entry.name))
       .sort((first, second) => first.localeCompare(second));
   });
+}
+
+function getPublicUrl(filePath: string): string {
+  return (
+    "/" +
+    path
+      .relative("public", filePath)
+      .replace(/\\/g, "/")
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")
+  );
+}
+
+async function collectAudioMetadata(
+  audioPath: string,
+  defaultDate: string,
+): Promise<AudioDraft> {
+  Logger.question("▌ What's the title?");
+  const title = await ask({
+    required: true,
+    validate: (value) => {
+      const slug = generateSlug(value);
+      if (!slug) return "The title must contain at least one letter or number.";
+      return slugExists(slug)
+        ? "An art piece with this title already exists."
+        : true;
+    },
+  });
+  const slug = generateSlug(title);
+
+  Logger.question("▌ What's the description? (optional)");
+  const description = await ask();
+
+  Logger.question("▌ What are the tags? (comma-separated, optional)");
+  const tags = parseCommaSeparated(await ask());
+
+  Logger.question(
+    "▌ Is this general or character-specific art? Enter character name or leave blank for general.",
+  );
+  const characterInput = await ask({
+    default: "General Art",
+    validate: (value) =>
+      isActualCharacter(value) ? true : "That character does not exist.",
+  });
+  const trimmedCharacter = characterInput.trim();
+  const isGeneralArt =
+    trimmedCharacter.length === 0 ||
+    trimmedCharacter.toLowerCase() === "general" ||
+    trimmedCharacter.toLowerCase() === "general art";
+  const character = isGeneralArt ? undefined : trimmedCharacter;
+
+  Logger.question("▌ Was this made by a different artist? (optional)");
+  const artistName = await ask();
+  let artist: Artist | undefined;
+  if (artistName) {
+    Logger.question("▌ Artist link? (optional)");
+    const artistLink = await ask({
+      validate: (value) => {
+        if (!value) return true;
+        try {
+          new URL(value);
+          return true;
+        } catch {
+          return "Please enter a valid URL or leave blank.";
+        }
+      },
+    });
+    artist = { name: artistName, ...(artistLink && { link: artistLink }) };
+  }
+
+  const detectedModifiedTime = fs.statSync(audioPath).mtime;
+  Logger.question(
+    `▌ When was the audio created? (Detected: ${detectedModifiedTime.toLocaleString()}. Leave blank to use this date.)`,
+  );
+  const createdAtInput = await ask({
+    default: defaultDate,
+    validate: (value) =>
+      isNaN(new Date(value).getTime())
+        ? `"${value}" is not a valid date. Try YYYY-MM-DD or leave blank to use the detected date.`
+        : true,
+  });
+
+  Logger.question("▌ BPM (optional):");
+  const bpmInput = await ask({
+    validate: (value) =>
+      !value || (/^\d+(?:\.\d+)?$/.test(value) && Number(value) > 0)
+        ? true
+        : "Enter a positive number or leave blank.",
+  });
+
+  Logger.question("▌ Genre (optional):");
+  const genre = await ask();
+
+  Logger.question("▌ Cover art image path (optional):");
+  const coverImagePath = await ask({
+    validate: (value) => {
+      if (!value) return true;
+      if (!fs.existsSync(value)) return `Couldn't find "${value}".`;
+      if (!IMAGE_EXTENSIONS.has(path.extname(value).toLowerCase())) {
+        return "Please provide a supported image file or leave blank.";
+      }
+      return true;
+    },
+  });
+  if (coverImagePath && !(await validateImage(coverImagePath))) {
+    exit(1);
+  }
+
+  Logger.question("▌ Should this be pinned? (y/N)");
+  const pinned = (await ask({ default: "N" })).charAt(0).toLowerCase() === "y";
+
+  const audioUrl = getPublicUrl(
+    path.join(
+      ART_DIR,
+      character ? "characters" : "general",
+      character ?? "",
+      `${slug}${path.extname(audioPath).toLowerCase()}`,
+    ),
+  );
+  const draft: AudioDraft = {
+    slug,
+    created_at: new Date(createdAtInput).toISOString(),
+    title,
+    pinned,
+    audio_url: audioUrl,
+    _audioSourcePath: audioPath,
+    _variantSources: [],
+  };
+  if (description) draft.description = description;
+  if (tags.length) draft.tags = tags;
+  if (character) draft.character = character;
+  if (artist) draft.artist = artist;
+  if (bpmInput) draft.bpm = Number(bpmInput);
+  if (genre) draft.genre = genre;
+  if (coverImagePath) {
+    const coverExtension = path.extname(coverImagePath).toLowerCase();
+    const coverPath = path.join(
+      ART_DIR,
+      character ? "characters" : "general",
+      character ?? "",
+      `${slug}-cover${coverExtension}`,
+    );
+    const thumbnailPath = path.join(
+      ART_DIR,
+      character ? "characters" : "general",
+      character ?? "",
+      "thumbnails",
+      `${slug}-cover.webp`,
+    );
+    draft.cover_image_url = getPublicUrl(coverPath);
+    draft.cover_thumbnail_url = getPublicUrl(thumbnailPath);
+    draft._coverSourcePath = coverImagePath;
+    draft._coverDestinationPath = coverPath;
+    draft._coverThumbnailPath = thumbnailPath;
+  }
+
+  return draft;
+}
+
+async function addAudioItems(audioPaths: string[]): Promise<{
+  stagedFiles: string[];
+  count: number;
+  title?: string;
+}> {
+  const drafts: AudioDraft[] = [];
+  const stagedFiles: string[] = [];
+  let currentDraft: AudioDraft | null = null;
+
+  for (const audioPath of audioPaths) {
+    Logger.info(`Audio (${Logger.fmtBold(path.basename(audioPath))})`);
+    Logger.dim(path.resolve(audioPath));
+
+    if (!currentDraft) {
+      currentDraft = await collectAudioMetadata(
+        audioPath,
+        fs.statSync(audioPath).mtime.toISOString(),
+      );
+      drafts.push(currentDraft);
+      continue;
+    }
+
+    Logger.question("▌ Add this as an audio variant or a new audio art item? (variant/new)");
+    const choice = await ask({
+      validate: (value) => {
+        const normalized = value.trim().toLowerCase();
+        return normalized.startsWith("v") || normalized.startsWith("n")
+          ? true
+          : 'Please enter "variant" or "new".';
+      },
+    });
+
+    if (choice.trim().toLowerCase().startsWith("n")) {
+      currentDraft = await collectAudioMetadata(
+        audioPath,
+        fs.statSync(audioPath).mtime.toISOString(),
+      );
+      drafts.push(currentDraft);
+      continue;
+    }
+
+    Logger.question("▌ Enter a name for this audio variant (optional):");
+    const label = await ask();
+    const variants = currentDraft.variants ?? (currentDraft.variants = []);
+    let variantSlug = generateSlug(label || `variant-${variants.length + 1}`);
+    if (!variantSlug) variantSlug = `variant-${variants.length + 1}`;
+    let suffix = 1;
+    while (
+      variants.some(
+        (variant) =>
+          path.parse(decodeURIComponent(variant.audio_url)).name ===
+          `${currentDraft!.slug}__${variantSlug}`,
+      )
+    ) {
+      suffix++;
+      variantSlug = `${generateSlug(label) || "variant"}-${suffix}`;
+    }
+    const extension = path.extname(audioPath).toLowerCase();
+    const destination = path.join(
+      ART_DIR,
+      currentDraft.character ? "characters" : "general",
+      currentDraft.character ?? "",
+      `${currentDraft.slug}__${variantSlug}${extension}`,
+    );
+    currentDraft._variantSources.push({
+      source: audioPath,
+      destination,
+    });
+    variants.push({
+      audio_url: getPublicUrl(destination),
+      ...(label && { label }),
+    });
+  }
+
+  const yamlPaths = new Set<string>();
+  for (const draft of drafts) {
+    const yamlPath = path.join(
+      AUDIO_CONTENT_DIR,
+      draft.character ? "characters" : "general",
+      draft.character ?? "",
+      `${draft.slug}.yml`,
+    );
+    if (
+      yamlPaths.has(yamlPath) ||
+      (fs.existsSync(yamlPath) && !context.force)
+    ) {
+      Logger.error(`Audio art with slug "${draft.slug}" already exists.`);
+      exit(1);
+    }
+    yamlPaths.add(yamlPath);
+  }
+
+  for (const draft of drafts) {
+    const contentDir = path.join(
+      AUDIO_CONTENT_DIR,
+      draft.character ? "characters" : "general",
+      draft.character ?? "",
+    );
+    const publicDir = path.join(
+      ART_DIR,
+      draft.character ? "characters" : "general",
+      draft.character ?? "",
+    );
+    const yamlPath = path.join(contentDir, `${draft.slug}.yml`);
+    if (!context.dryRun) fs.mkdirSync(publicDir, { recursive: true });
+
+    const filesToCopy = [
+      {
+        source: draft._audioSourcePath,
+        destination: path.join(
+          publicDir,
+          path.basename(decodeURIComponent(draft.audio_url)),
+        ),
+      },
+      ...draft._variantSources,
+    ];
+
+    for (const file of filesToCopy) {
+      if (context.dryRun) {
+        Logger.warning(
+          `[DRYRUN] Would copy ${Logger.fmtBold(file.source)} to ${Logger.fmtBold(file.destination)}`,
+        );
+      } else {
+        fs.copyFileSync(file.source, file.destination);
+      }
+      stagedFiles.push(file.destination);
+    }
+
+    if (draft._coverSourcePath) {
+      const coverDestination = draft._coverDestinationPath!;
+      const coverThumbnailPath = draft._coverThumbnailPath!;
+      await copyImage(draft._coverSourcePath, coverDestination);
+      if (!context.dryRun) {
+        await generateThumbnail(coverDestination, coverThumbnailPath);
+      }
+      stagedFiles.push(coverDestination, coverThumbnailPath);
+      delete draft._coverSourcePath;
+      delete draft._coverDestinationPath;
+      delete draft._coverThumbnailPath;
+    }
+
+    const {
+      _audioSourcePath,
+      _variantSources,
+      _coverSourcePath,
+      _coverDestinationPath,
+      _coverThumbnailPath,
+      ...metadata
+    } = draft;
+    const audio: ArtAudio = {
+      ...metadata,
+      modified_at: new Date().toISOString(),
+    };
+    if (context.dryRun) {
+      Logger.warning(
+        `[DRYRUN] Would save audio art metadata to ${Logger.fmtBold(yamlPath)}`,
+      );
+    } else {
+      fs.mkdirSync(contentDir, { recursive: true });
+      fs.writeFileSync(yamlPath, formatYaml(audio));
+      Logger.success(`Saved audio art metadata to ${Logger.fmtBold(yamlPath)}`);
+    }
+    stagedFiles.push(yamlPath);
+  }
+
+  return { stagedFiles, count: drafts.length, title: drafts[0]?.title };
 }
 
 /**
@@ -237,16 +603,35 @@ async function collectArtMetadata(
  */
 export async function add(args: string[]) {
   if (args.length === 0) {
-    Logger.error("Please provide the path to the image you want to add.");
+    Logger.error("Please provide the path to an image or audio file to add.");
     exit(1);
   }
-  const imagePaths = expandImagePaths(args);
-  if (imagePaths.length === 0) {
-    Logger.error("The provided folder does not contain any supported images.");
+  const mediaPaths = expandMediaPaths(args);
+  if (mediaPaths.length === 0) {
+    Logger.error("The provided folder does not contain supported media files.");
     exit(1);
+  }
+  const unsupportedPath = mediaPaths.find((filePath) => !getMediaKind(filePath));
+  if (unsupportedPath) {
+    Logger.error(
+      `Unsupported file extension for "${unsupportedPath}". Please provide an image or audio file.`,
+    );
+    exit(1);
+  }
+  const imagePaths = mediaPaths.filter(
+    (filePath) => getMediaKind(filePath) === "image",
+  );
+  const audioPaths = mediaPaths.filter(
+    (filePath) => getMediaKind(filePath) === "audio",
+  );
+  for (const mediaPath of mediaPaths) {
+    if (!fs.existsSync(mediaPath) || !fs.statSync(mediaPath).isFile()) {
+      Logger.error(`Couldn't find a file at "${mediaPath}".`);
+      exit(1);
+    }
   }
   Logger.info(
-    `Processing ${imagePaths.length} image${imagePaths.length > 1 ? "s" : ""}...`,
+    `Processing ${mediaPaths.length} item${mediaPaths.length > 1 ? "s" : ""}...`,
   );
   Logger.nl();
 
@@ -532,11 +917,15 @@ export async function add(args: string[]) {
     stagedFiles.push(yamlPath);
   }
 
+  const audioResult = await addAudioItems(audioPaths);
+  stagedFiles.push(...audioResult.stagedFiles);
+
   if (context.shouldCommit) {
+    const total = artDrafts.length + audioResult.count;
     const pushMessage =
-      artDrafts.length === 1
-        ? `Upload "${artDrafts[0]!.title}"`
-        : `Upload ${artDrafts.length} art pieces`;
+      total === 1
+        ? `Upload "${artDrafts[0]?.title ?? audioResult.title ?? "art"}"`
+        : `Upload ${total} art pieces`;
     await pushToRemote(stagedFiles, pushMessage);
   }
   exit(0);

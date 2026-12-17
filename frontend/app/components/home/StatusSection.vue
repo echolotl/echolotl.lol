@@ -3,7 +3,8 @@
     <div class="status-think-bubble" :style="{ filter: filterUrl }">
       <div
         v-if="status === 'loading'"
-        style="display: flex; align-items: center; gap: 0.25rem">
+        style="display: flex; align-items: center; gap: 0.25rem"
+      >
         <Icon icon="loading" size="32px" />
         Thinking of a status...
       </div>
@@ -32,18 +33,19 @@
           >
           <span
             v-if="status.artists.length > 1"
-            style="color: var(--text-secondary)">
+            style="color: var(--text-secondary)"
+          >
             (+{{ status.artists.length - 1 }} other)</span
           >
           on Spotify
         </span>
         <span class="extra-info"
           ><SlotText
-            :text="msToMinutesAndSeconds(curDurationMsSpotify)"
+            :text="formatDuration(curDurationMsSpotify)"
             :options="{ skipUnchanged: true }" />
           <span> / </span>
           <SlotText
-            :text="msToMinutesAndSeconds(status.durationMs)"
+            :text="formatDuration(status.durationMs)"
             :options="{ skipUnchanged: true }"
         /></span>
       </template>
@@ -54,11 +56,13 @@
       title="the thinkerrrr"
       :style="{
         maskImage: `url(${thinkerImage})`,
-      }" />
+      }"
+    />
   </template>
 </template>
 
 <script setup lang="ts">
+import { formatDuration } from "@echolotl/utils";
 import type { SpotifyResponse, Status } from "@echolotl/types";
 import Icon from "~/components/ui/Icon.vue";
 import { SlotText } from "slot-text/vue";
@@ -114,13 +118,6 @@ const clearProgressInterval = () => {
     clearInterval(progressInterval);
     progressInterval = null;
   }
-};
-
-const msToMinutesAndSeconds = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };
 
 const isEcholotlStatus = (value: StatusValue): value is Status => {

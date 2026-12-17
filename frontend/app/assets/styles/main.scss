@@ -9,9 +9,22 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "5x7";
+  src:
+    url("../fonts/5by7.ttf") format("truetype");
+  font-display: swap;
+}
+
 .lotl-font {
   font-family: "Lotl", $display-font, sans-serif;
   font-weight: normal !important;
+}
+
+.five-x-seven-font {
+  font-family: "5x7", $display-font, sans-serif;
+  font-weight: normal !important;
+  text-box-trim: trim-both;
 }
 
 body {

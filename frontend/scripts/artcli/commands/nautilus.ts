@@ -3,13 +3,18 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as yaml from "js-yaml";
 import { Logger } from "../../logger";
-import { ART_DIR, CONTENT_DIR, context } from "../utils/context";
+import {
+  ART_DIR,
+  AUDIO_CONTENT_DIR,
+  CONTENT_DIR,
+  context,
+} from "../utils/context";
 import { exit } from "../utils/cli";
 import { hasStagedChanges, pushCurrentBranch, runGit } from "../utils/git";
 
 type Action = "Upload" | "Update" | "Delete";
 
-const TRACKED_DIRS = [CONTENT_DIR, ART_DIR];
+const TRACKED_DIRS = [CONTENT_DIR, AUDIO_CONTENT_DIR, ART_DIR];
 
 function getArtTitle(file: string): string {
   const slug = path.basename(file, ".yml");
