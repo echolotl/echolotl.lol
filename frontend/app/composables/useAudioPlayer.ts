@@ -18,6 +18,10 @@ export function useAudioPlayer() {
   const progress = useState("audio-player:progress", () => 0);
   const volume = useState("audio-player:volume", () => 1);
   const speed = useState("audio-player:speed", () => 1);
+  const bufferedRanges = useState(
+    "audio-player:buffered-ranges",
+    () => [] as { start: number; end: number }[],
+  );
 
   function setAudioElement(audio: HTMLAudioElement | null) {
     if (activeAudio) {
@@ -67,6 +71,25 @@ export function useAudioPlayer() {
         (activeAudio.currentTime / activeAudio.duration) * 100 || 0;
       volume.value = activeAudio.volume;
       speed.value = activeAudio.playbackRate;
+      bufferedRanges.value = Array.from(
+        { length: activeAudio.buffered.length },
+        (_, i) => ({
+          start: Math.max(
+            0,
+            Math.min(
+              100,
+              (activeAudio!.buffered.start(i) / activeAudio!.duration) * 100,
+            ),
+          ),
+          end: Math.max(
+            0,
+            Math.min(
+              100,
+              (activeAudio!.buffered.end(i) / activeAudio!.duration) * 100,
+            ),
+          ),
+        }),
+      );
     }
   }
 
@@ -147,5 +170,6 @@ export function useAudioPlayer() {
     progress,
     volume,
     speed,
+    bufferedRanges,
   };
 }

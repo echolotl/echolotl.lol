@@ -6,7 +6,11 @@
     :style="{ '--filter-url': filterUrl }"
   >
     <Icon class="music-deco" icon="music-note" size="2lh" />
-    <div v-if="currentlyPlaying" class="title five-x-seven-font">
+    <div
+      v-if="currentlyPlaying"
+      class="title five-x-seven-font"
+      :class="theme ? 'light' : ''"
+    >
       <span>{{ currentlyPlaying.title }}</span>
     </div>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
@@ -24,8 +28,19 @@
           :step="0.1"
           v-model="progress"
           thumb-border-color="var(--surface)"
+          track-background="transparent"
           @update:model-value="seek"
-        />
+        >
+          <template #track>
+            <ProgressBar
+              label="Playback progress"
+              :value="progress"
+              :animated="!paused"
+              :track-background="progressTrackBackground"
+              aria-hidden="true"
+            />
+          </template>
+        </Slider>
         <span class="time lotl-font">{{
           formatDuration(audioElement?.duration)
         }}</span>
@@ -53,6 +68,7 @@
           vertical
           v-model="volume"
           thumb-border-color="var(--surface)"
+          :track-background="`linear-gradient(to top, var(--theme-color) ${volume * 100}%, var(--text-secondary) ${volume * 100}%)`"
           @update:model-value="setVolume"
         />
         <span>{{ Math.round(Number(volume) * 100) }}%</span>
@@ -83,11 +99,12 @@
       </button>
     </div>
   </aside>
-  <audio ref="audioElement" preload="metadata" @ended="pause" />
+  <audio ref="audioElement" preload="metadata" />
 </template>
 
 <script setup lang="ts">
 import Icon from "../ui/Icon.vue";
+import ProgressBar from "../ui/ProgressBar.vue";
 import Slider from "../ui/Slider.vue";
 import { SlotText } from "slot-text/vue";
 import "slot-text/style.css";
@@ -115,8 +132,22 @@ const {
   progress,
   speed,
   volume,
+  bufferedRanges,
 } = useAudioPlayer();
 const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
+const { theme } = useTheme();
+
+const progressTrackBackground = computed(() => {
+  const unbuffered =
+    "color-mix(in oklab, var(--text-secondary) 35%, transparent)";
+  const stops = bufferedRanges.value.flatMap(({ start, end }) => [
+    `${unbuffered} ${start}%`,
+    `var(--text-secondary) ${start}%`,
+    `var(--text-secondary) ${end}%`,
+    `${unbuffered} ${end}%`,
+  ]);
+  return `linear-gradient(to right, ${unbuffered} 0%, ${stops.length ? `${stops.join(", ")}, ` : ""}${unbuffered} 100%)`;
+});
 
 function togglePlayback() {
   if (!currentlyPlaying.value) return;
@@ -165,14 +196,43 @@ onBeforeUnmount(() => {
   font-size: 1rem;
   overflow-wrap: anywhere;
   margin-left: 16px;
-  background: hsl(from var(--theme-color) h 100% 5%);
+  isolation: isolate;
+  background-color: hsl(from var(--theme-color) h 100% 5%);
   box-shadow: inset 0 0 4px hsla(from var(--theme-color) h 90% 90% / 0.25);
   text-shadow:
     1px 1px 2px #0000003d,
     0 0 4px var(--theme-color);
   color: hsl(from var(--theme-color) h 90% 90%);
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+  &.light {
+    background-color: hsl(from var(--theme-color) h 66% 25%);
+    box-shadow: inset 0 0 4px hsla(from var(--theme-color) h 100% 75% / 0.75);
+  }
+  &::after {
+    content: "";
+    display: block;
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    background: linear-gradient(
+      to bottom,
+      hsla(from var(--theme-color) h 90% 25% / 0.25),
+      transparent
+    );
+    z-index: 0;
+    height: 12px;
+    border-radius: 4px;
+    background-blend-mode: plus-lighter;
+  }
   > span {
     animation: flicker 0.1s infinite;
+    display: inline-block;
+    position: relative;
+    z-index: 3;
   }
 }
 

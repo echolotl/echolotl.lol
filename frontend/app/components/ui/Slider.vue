@@ -17,7 +17,9 @@
     @lostpointercapture="handlePointerUp"
     @keydown="handleKeydown"
   >
-    <div class="track" :style="{ background: trackBackground }"></div>
+    <div class="track" :style="{ background: trackBackground }">
+      <div class="track-content"><slot name="track"></slot></div>
+    </div>
     <div
       class="thumb"
       :style="{
@@ -152,6 +154,14 @@ function handleKeydown(event: KeyboardEvent) {
   height: 24px;
   border-radius: 9999px;
   transition: border-color 0.2s ease;
+}
+
+.track-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
 }
 
 .vertical {
