@@ -3,6 +3,9 @@ import type { ArtAudio } from "~~/types";
 let activeAudio: HTMLAudioElement | null = null;
 let playRequest = 0;
 
+const VOLUME_STORAGE_KEY = "audio-player:volume";
+const SPEED_STORAGE_KEY = "audio-player:speed";
+
 export function useAudioPlayer() {
   const currentlyPlaying = useState<ArtAudio | null>(
     "audio-player:currently-playing",
@@ -19,15 +22,22 @@ export function useAudioPlayer() {
   function setAudioElement(audio: HTMLAudioElement | null) {
     if (activeAudio) {
       activeAudio.removeEventListener("timeupdate", sync);
-      activeAudio.removeEventListener("volumechange", sync);
-      activeAudio.removeEventListener("ratechange", sync);
+      activeAudio.removeEventListener("volumechange", syncVolume);
+      activeAudio.removeEventListener("ratechange", syncSpeed);
       activeAudio.removeEventListener("ended", pause);
       activeAudio.removeEventListener("durationchange", sync);
     }
     activeAudio = audio;
+    if (activeAudio) {
+      const savedVolume = Number(localStorage.getItem(VOLUME_STORAGE_KEY) ?? 0);
+      const savedSpeed = Number(localStorage.getItem(SPEED_STORAGE_KEY) ?? 0.5);
+      if (!isNaN(savedVolume)) activeAudio.volume = savedVolume;
+      if (!isNaN(savedSpeed)) activeAudio.playbackRate = savedSpeed;
+      sync();
+    }
     activeAudio?.addEventListener("timeupdate", sync);
-    activeAudio?.addEventListener("volumechange", sync);
-    activeAudio?.addEventListener("ratechange", sync);
+    activeAudio?.addEventListener("volumechange", syncVolume);
+    activeAudio?.addEventListener("ratechange", syncSpeed);
     activeAudio?.addEventListener("ended", pause);
     activeAudio?.addEventListener("durationchange", sync);
   }
@@ -58,6 +68,18 @@ export function useAudioPlayer() {
       volume.value = activeAudio.volume;
       speed.value = activeAudio.playbackRate;
     }
+  }
+
+  function syncVolume() {
+    if (!activeAudio) return;
+    sync();
+    localStorage.setItem(VOLUME_STORAGE_KEY, String(activeAudio.volume));
+  }
+
+  function syncSpeed() {
+    if (!activeAudio) return;
+    sync();
+    localStorage.setItem(SPEED_STORAGE_KEY, String(activeAudio.playbackRate));
   }
 
   async function playSong(artwork: ArtAudio): Promise<void> {
