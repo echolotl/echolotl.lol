@@ -3,13 +3,13 @@
     <h1 class="art-title">Artchive</h1>
     <ActivityHeatmap :data="artActivityData" />
 
-    <div v-if="allPinnedArtworks.length > 0" class="section-header">
+    <div v-if="pinnedArtworks.length > 0" class="section-header">
       <h2 class="section-title">
         <Icon icon="pin" style="color: var(--text)" size="30px" />
         <span class="lotl-font" style="font-size: 1.2em">Pinned</span>
       </h2>
     </div>
-    <ArtGrid :artworks="allPinnedArtworks" />
+    <ArtGrid :artworks="pinnedArtworks" />
     <div class="section-header section-header-with-filter">
       <div class="section-title-group">
         <h2 class="section-title">
@@ -163,14 +163,14 @@
                     <Icon icon="tag" style="margin-right: 0.5rem" />
                   </div>
                   <ul
-                    v-if="tagDropdownOpen && tagSuggestions.length > 0"
+                    v-if="tagDropdownOpen && tagSearch.length > 0"
                     id="art-tag-suggestions"
                     class="tag-suggestions"
                     role="listbox"
                     aria-label="Tag suggestions"
                   >
                     <li
-                      v-for="(tag, index) in tagSuggestions"
+                      v-for="(tag, index) in tagSearch"
                       :id="`art-tag-option-${index}`"
                       :key="tag"
                       role="option"
@@ -249,11 +249,16 @@ import ArtGrid from "~/components/art/ArtGrid.vue";
 import AgeGateModal from "~/components/art/AgeGateModal.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification";
 import ActivityHeatmap from "~/components/ui/ActivityHeatmap.vue";
-import type { ArtArchiveEntry } from "~~/types";
+import type { Art, ArtArchiveEntry } from "~~/types";
+
+/** The sorting options for artworks */
 type SortBy = "created" | "added" | "alphabetical" | "whatever";
-const METADATA_FILTERS = ["sketches", "gallery", "variants"] as const;
-type MetadataFilter = (typeof METADATA_FILTERS)[number];
+/** The types of artworks that exist */
 type ArtworkTypeFilter = "generalArt" | "characterArt";
+type MetadataFilter = "sketches" | "gallery" | "variants";
+const METADATA_FILTERS: MetadataFilter[] = ["sketches", "gallery", "variants"];
+
+/** The filters applied to the artwork list */
 interface Filters {
   sortBy: SortBy;
   title: string;
@@ -269,8 +274,10 @@ interface Filters {
 const route = useRoute();
 const router = useRouter();
 
-// Boolean filters are encoded into the query parameters using a bitmask as follows:
-// sketches, nsfw, characterArt, generalArt, gallery, variants
+/** 
+ * Boolean filters are encoded into the query parameters using a bitmask as follows:
+ * sketches, nsfw, characterArt, generalArt, gallery, variants
+ */
 const FILTER_BITS: Array<keyof Omit<Filters, "title" | "tags">> = [
   "sketches",
   "nsfw",
@@ -280,6 +287,7 @@ const FILTER_BITS: Array<keyof Omit<Filters, "title" | "tags">> = [
   "variants",
 ];
 
+/** Utility function to get the tags from the query parameter as strings*/
 function parseQueryTags(raw: string | string[] | undefined): string[] {
   if (!raw) return [];
   const str = (Array.isArray(raw) ? raw[0] : raw) ?? "";
@@ -289,13 +297,7 @@ function parseQueryTags(raw: string | string[] | undefined): string[] {
     .filter(Boolean);
 }
 
-function parseExcludedMetadataFilters(
-  raw: string | string[] | undefined,
-): MetadataFilter[] {
-  const decodedFilters = decodeBitmask(raw);
-  return METADATA_FILTERS.filter((filter) => decodedFilters[filter]);
-}
-
+/** Decodes the bitmask from a query parameter into the filters it can */
 function decodeBitmask(raw: string | string[] | undefined): Partial<Filters> {
   const num = parseInt((Array.isArray(raw) ? raw[0] : raw) ?? "0", 10);
   if (isNaN(num) || num === 0) return {};
@@ -304,18 +306,16 @@ function decodeBitmask(raw: string | string[] | undefined): Partial<Filters> {
   );
 }
 
-function encodeBitmask(val: Filters): number {
+/** Encodes the boolean filters into a bitmask  */
+function encodeBitmask(val: Partial<Filters>): number {
   return FILTER_BITS.reduce((acc, key, i) => acc | (val[key] ? 1 << i : 0), 0);
 }
 
-function encodeExcludedMetadataFilters(filters: MetadataFilter[]): number {
-  return filters.reduce(
-    (bitmask, filter) => bitmask | (1 << FILTER_BITS.indexOf(filter)),
-    0,
-  );
-}
-
 const queryFilters = decodeBitmask(route.query.f as string | undefined);
+const queryExcludedFilters = ref(
+  decodeBitmask(route.query.not as string | undefined),
+);
+
 const filters = ref<Filters>({
   title: typeof route.query.title === "string" ? route.query.title : "",
   sketches: false,
@@ -334,18 +334,16 @@ const filters = ref<Filters>({
     ? false
     : (queryFilters.characterArt ?? false),
 });
-const excludedMetadataFilters = ref<MetadataFilter[]>(
-  parseExcludedMetadataFilters(route.query.not as string | undefined),
-);
+
 
 watch(
-  [filters, excludedMetadataFilters],
-  ([val, excluded]) => {
+  [filters, queryExcludedFilters],
+  ([val, excluded]: [Filters, Partial<Filters>]) => {
     const query: Record<string, string> = {};
     if (val.title) query.title = val.title;
     if (val.tags.length > 0) query.tags = val.tags.join(",");
     if (val.sortBy !== "created") query.sort = val.sortBy;
-    const excludedBitmask = encodeExcludedMetadataFilters(excluded);
+    const excludedBitmask = encodeBitmask(excluded);
     if (excludedBitmask !== 0) query.not = String(excludedBitmask);
     const bitmask = encodeBitmask(val);
     if (bitmask !== 0) query.f = String(bitmask);
@@ -385,17 +383,15 @@ function toggleArtworkTypeFilter(filter: ArtworkTypeFilter) {
 }
 
 function isMetadataFilterExcluded(filter: MetadataFilter): boolean {
-  return excludedMetadataFilters.value.includes(filter);
+  return !!queryExcludedFilters.value[filter];
 }
 
 function cycleMetadataFilter(filter: MetadataFilter) {
   if (filters.value[filter]) {
     filters.value[filter] = false;
-    excludedMetadataFilters.value.push(filter);
+    queryExcludedFilters.value[filter] = true;
   } else if (isMetadataFilterExcluded(filter)) {
-    excludedMetadataFilters.value = excludedMetadataFilters.value.filter(
-      (excludedFilter) => excludedFilter !== filter,
-    );
+    delete queryExcludedFilters.value[filter];
   } else {
     filters.value[filter] = true;
   }
@@ -411,10 +407,10 @@ const allKnownTags = computed(() => {
   return [...tagSet].sort();
 });
 
-const tagSuggestions = computed(() => {
+const tagSearch = computed(() => {
   const search = tagInput.value.trim().toLowerCase();
   return allKnownTags.value.filter(
-    (tag) =>
+    (tag: string) =>
       !filters.value.tags.includes(tag) &&
       (search === "" || tag.toLowerCase().includes(search)),
   );
@@ -431,12 +427,12 @@ function addTag(tag: string) {
 }
 
 function removeTag(tag: string) {
-  filters.value.tags = filters.value.tags.filter((t) => t !== tag);
+  filters.value.tags = filters.value.tags.filter((t: string) => t !== tag);
 }
 
 function onTagInput() {
   tagDropdownOpen.value = true;
-  activeTagIndex.value = tagSuggestions.value.length > 0 ? 0 : -1;
+  activeTagIndex.value = tagSearch.value.length > 0 ? 0 : -1;
 }
 
 function onTagInputBlur() {
@@ -445,7 +441,7 @@ function onTagInputBlur() {
 }
 
 function onTagKeydown(event: KeyboardEvent) {
-  const count = tagSuggestions.value.length;
+  const count = tagSearch.value.length;
   switch (event.key) {
     case "ArrowDown":
       event.preventDefault();
@@ -460,7 +456,7 @@ function onTagKeydown(event: KeyboardEvent) {
       break;
     case "Enter": {
       event.preventDefault();
-      const tag = tagSuggestions.value[activeTagIndex.value];
+      const tag = tagSearch.value[activeTagIndex.value];
       if (tag) addTag(tag);
       break;
     }
@@ -494,6 +490,10 @@ const activeFilters = computed(() =>
   ).filter((key) => Boolean(filters.value[key])),
 );
 
+const excludedMetadataFilters = computed(() =>
+  METADATA_FILTERS.filter(isMetadataFilterExcluded),
+);
+
 const filtersToText = computed(() => {
   const tagCount = filters.value.tags.length;
   const filterCount =
@@ -504,8 +504,8 @@ const filtersToText = computed(() => {
       ? activeFilters.value[0] === "title"
         ? `"${filters.value.title}"`
         : activeFilters.value.length === 1
-          ? FILTER_NAMES[activeFilters.value[0]!]
-          : `No ${FILTER_NAMES[excludedMetadataFilters.value[0]!]}`
+          ? FILTER_NAMES[activeFilters.value[0] as keyof typeof FILTER_NAMES]
+        : `No ${FILTER_NAMES[excludedMetadataFilters.value[0] as keyof typeof FILTER_NAMES]}`
       : filterCount > 1
         ? `${filterCount} Filters`
         : "";
@@ -547,35 +547,19 @@ const { data: allArtworks } = await useAsyncData(
   },
 );
 
-const allPinnedArtworks = computed(() =>
+const pinnedArtworks = computed<ArtArchiveEntry[]>(() =>
   (allArtworks.value || []).filter(
-    (artwork) =>
-      artwork.pinned &&
-      isEcholotlArtwork(artwork) &&
-      (showNsfw.value || !artwork.nsfw),
+    (artwork: ArtArchiveEntry) =>
+      artwork.pinned 
   ),
 );
 
-const artActivityData = computed(() => {
-  const activitiesByDate: Record<string, { unit: string; count: number }[]> =
-    {};
-  (allArtworks.value || []).forEach((artwork) => {
-    if (!isEcholotlArtwork(artwork)) return;
-    // UTC, matching how the art detail page displays created_at; many dates are midnight UTC
-    const date = new Date(artwork.created_at).toISOString().slice(0, 10);
-    const activities = (activitiesByDate[date] ??= []);
-    const art = activities.find((a) => a.unit === "artwork");
-    if (art) art.count++;
-    else activities.push({ unit: "artwork", count: 1 });
-  });
-  return {
-    activitiesByDate,
-    colorsByUnit: { artwork: "var(--primary)" },
-  };
-});
-
 const filteredArtworks = computed(() => {
-  const artworks = (allArtworks.value || []).filter((artwork) => {
+  const artworks = (allArtworks.value || []).filter((artwork: ArtArchiveEntry) => {
+
+    // For each comment it explains why an artwork is filtered out:
+
+    // If the artwork is already shown as pinned, or isn't mine, or is NSFW and we don't want to show NSFW content
     if (
       artwork.pinned ||
       !isEcholotlArtwork(artwork) ||
@@ -584,11 +568,13 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the title filter is applied and the artwork's title doesn't match the search query
     const titleSearch = filters.value.title.trim().toLowerCase();
     if (titleSearch && !artwork.title.toLowerCase().includes(titleSearch)) {
       return false;
     }
 
+    // If the sketch filter is applied and not a sketch
     if (
       (filters.value.sketches && !artwork.sketch) ||
       (isMetadataFilterExcluded("sketches") && artwork.sketch)
@@ -596,6 +582,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the character art filter is applied and the artwork has no character or related characters
     if (
       filters.value.characterArt &&
       !artwork.character &&
@@ -604,6 +591,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the general art filter is applied and the artwork has a character or related characters
     if (
       filters.value.generalArt &&
       (artwork.character || artwork.related_characters?.length)
@@ -611,6 +599,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the gallery filter is applied and the artwork doesn't have a gallery, or if the gallery filter is excluded and the artwork has a gallery
     const hasGallery = artwork.hasGallery;
     if (
       (filters.value.gallery && !hasGallery) ||
@@ -619,6 +608,7 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the variants filter is applied and the artwork doesn't have variants, or if the variants filter is excluded and the artwork has variants
     const hasVariants = artwork.hasVariants;
     if (
       (filters.value.variants && !hasVariants) ||
@@ -627,9 +617,10 @@ const filteredArtworks = computed(() => {
       return false;
     }
 
+    // If the tags filter is applied and the artwork doesn't have all the specified tags
     if (
       filters.value.tags.length > 0 &&
-      !filters.value.tags.every((tag) => artwork.tags?.includes(tag))
+      !filters.value.tags.every((tag: string) => artwork.tags?.includes(tag))
     ) {
       return false;
     }
@@ -637,7 +628,8 @@ const filteredArtworks = computed(() => {
     return true;
   });
 
-  return artworks.sort((firstArtwork, secondArtwork) => {
+  // ...and now we sort them all by the selected sort option!
+  return artworks.sort((firstArtwork: ArtArchiveEntry, secondArtwork: ArtArchiveEntry) => {
     switch (filters.value.sortBy) {
       case "created":
         return (
@@ -656,6 +648,26 @@ const filteredArtworks = computed(() => {
     }
   });
 });
+
+/** Computes art activity data for the graph */
+const artActivityData = computed(() => {
+  const activitiesByDate: Record<string, { unit: string; count: number }[]> =
+    {};
+  (allArtworks.value || []).forEach((artwork: Art) => {
+    if (!isEcholotlArtwork(artwork)) return;
+    // UTC, matching how the art detail page displays created_at; many dates are midnight UTC
+    const date = new Date(artwork.created_at).toISOString().slice(0, 10);
+    const activities = (activitiesByDate[date] ??= []);
+    const art = activities.find((a) => a.unit === "artwork");
+    if (art) art.count++;
+    else activities.push({ unit: "artwork", count: 1 });
+  });
+  return {
+    activitiesByDate,
+    colorsByUnit: { artwork: "var(--primary)" },
+  };
+});
+
 
 useSeoMeta({
   title: "Art Archive",
