@@ -5,7 +5,7 @@
     :style="{ '--filter-url': filterUrl }"
   >
     <component
-      :is="isAudioArt ? 'div' : 'NuxtLink'"
+      :is="isAudioArt ? 'div' : NuxtLink"
       v-bind="!isAudioArt ? { to: `/art/${artwork.slug}` } : {}"
       class="art-item"
       :class="{ interacted: hasInteracted }"
@@ -113,6 +113,7 @@ import type {
 import Icon from "~/components/ui/Icon.vue";
 import AudioArtItem from "~/components/art/AudioArtItem.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification.js";
+import { NuxtLink } from "#components";
 
 const props = defineProps<{
   artwork: Art | ArtArchiveEntry | ArtAudio | ArtAudioArchiveEntry;
