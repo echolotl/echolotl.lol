@@ -5,7 +5,7 @@
     aria-label="Audio player"
     :style="{ '--filter-url': filterUrl }"
   >
-    <Icon class="music-deco" icon="music-note" size="2lh" />
+    <Icon class="music-deco" icon="music-note-small" size="1.5lh" />
     <div
       v-if="currentlyPlaying"
       class="title five-x-seven-font"
@@ -71,7 +71,7 @@
           :track-background="`linear-gradient(to top, var(--theme-color) ${volume * 100}%, var(--text-secondary) ${volume * 100}%)`"
           @update:model-value="setVolume"
         />
-        <span>{{ Math.round(Number(volume) * 100) }}%</span>
+        <span class="volume-num">{{ Math.round(Number(volume) * 100) }}%</span>
       </div>
       <button
         type="button"
@@ -92,7 +92,74 @@
           thumb-border-color="var(--surface)"
           @update:model-value="setSpeed"
         />
-        <span>{{ speed }}x</span>
+        <span class="speed-num">{{ speed }}x</span>
+      </div>
+      <button
+        type="button"
+        class="info-trigger"
+        popovertarget="audio-info"
+        aria-label="Audio information"
+      >
+        <Icon icon="info" size="1.5rem" />
+      </button>
+      <div id="audio-info" class="slider-popover info-popover" popover="auto">
+        <div class="section">
+          <h3 class="lotl-font">{{ currentlyPlaying?.title || "None" }}</h3>
+          <span class="description">
+            {{ currentlyPlaying?.description || "No description" }}
+          </span>
+        </div>
+        <div class="section" v-if="currentlyPlaying?.created_at">
+          <h4><Icon icon="date" size="1.2lh" /><span>Date Created</span></h4>
+
+          <time :datetime="currentlyPlaying.created_at">{{
+            new Date(currentlyPlaying.created_at).toLocaleDateString(
+              undefined,
+              {
+                timeZone: "UTC",
+              },
+            )
+          }}</time>
+        </div>
+        <div class="section" v-if="currentlyPlaying?.tags?.length">
+          <h4><Icon icon="tag" size="1.2lh" /><span>Tags</span></h4>
+          <TagList>
+            <Tag v-for="(tag, index) in currentlyPlaying.tags" :key="index">{{
+              tag
+            }}</Tag>
+          </TagList>
+        </div>
+        <div class="section" v-if="currentlyPlaying?.bpm">
+          <h4><Icon icon="time" size="1.2lh" /><span>BPM</span></h4>
+          <span>{{ currentlyPlaying.bpm }}</span>
+        </div>
+        <div class="section" v-if="currentlyPlaying?.genre">
+          <h4><Icon icon="music-note" size="1.2lh" /><span>Genre</span></h4>
+          <span>{{ currentlyPlaying.genre }}</span>
+        </div>
+        <div class="section" v-if="currentlyPlaying?.variants?.length">
+          <h4><Icon icon="layers" size="1.2lh" /><span>Variants</span></h4>
+          <div class="variants" role="group" aria-label="Audio variants">
+            <button
+              type="button"
+              :class="{ active: selectedVariantIndex === null }"
+              :aria-pressed="selectedVariantIndex === null"
+              @click="selectVariant(null)"
+            >
+              Original
+            </button>
+            <button
+              v-for="(variant, index) in currentlyPlaying.variants"
+              :key="index"
+              type="button"
+              :class="{ active: selectedVariantIndex === index }"
+              :aria-pressed="selectedVariantIndex === index"
+              @click="selectVariant(index)"
+            >
+              {{ variant.label || "Alt " + (index + 1) }}
+            </button>
+          </div>
+        </div>
       </div>
       <button type="button" @click="stopSong">
         <Icon icon="close" size="1.5rem" />
@@ -106,6 +173,8 @@
 import Icon from "../ui/Icon.vue";
 import ProgressBar from "../ui/ProgressBar.vue";
 import Slider from "../ui/Slider.vue";
+import Tag from "../ui/Tag.vue";
+import TagList from "../ui/TagList.vue";
 import { SlotText } from "slot-text/vue";
 import "slot-text/style.css";
 import { useAudioPlayer } from "~/composables/useAudioPlayer";
@@ -124,6 +193,8 @@ const {
   error,
   setAudioElement,
   playSong,
+  selectVariant,
+  selectedVariantIndex,
   pause,
   stopSong,
   seek,
@@ -136,6 +207,11 @@ const {
 } = useAudioPlayer();
 const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
 const { theme } = useTheme();
+const router = useRouter();
+
+function goToArtWithTag(tag: string) {
+  router.push({ path: "/art", query: { tags: tag } });
+}
 
 const progressTrackBackground = computed(() => {
   const unbuffered =
@@ -182,8 +258,8 @@ onBeforeUnmount(() => {
 
 .music-deco {
   position: absolute;
-  left: -26px;
-  top: -16px;
+  left: -18px;
+  top: -12px;
   color: var(--theme-color);
 }
 
@@ -191,7 +267,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: -1.25rem;
   padding: 0.3rem 0.5rem;
-  border-radius: 4px;
+  border-radius: 6px;
   left: -0.15rem;
   font-size: 1rem;
   overflow-wrap: anywhere;
@@ -214,12 +290,12 @@ onBeforeUnmount(() => {
     content: "";
     display: block;
     position: absolute;
-    bottom: 2px;
+    bottom: 3px;
     left: 50%;
     transform: translateX(-50%);
     width: 90%;
     background: linear-gradient(
-      to bottom,
+      to top,
       hsla(from var(--theme-color) h 90% 25% / 0.25),
       transparent
     );
@@ -263,6 +339,10 @@ onBeforeUnmount(() => {
   anchor-name: --audio-speed;
 }
 
+.info-trigger {
+  anchor-name: --audio-info;
+}
+
 .slider-popover {
   position: fixed;
   inset: auto;
@@ -270,7 +350,6 @@ onBeforeUnmount(() => {
   left: anchor(center);
   transform: translateX(-50%);
   box-sizing: border-box;
-  width: 4.5rem;
   margin: 0;
 
   padding: 0.5rem;
@@ -287,7 +366,8 @@ onBeforeUnmount(() => {
     gap: 0.5rem;
   }
 
-  span {
+  .volume-num,
+  .speed-num {
     font-size: 0.875rem;
     white-space: nowrap;
   }
@@ -295,10 +375,72 @@ onBeforeUnmount(() => {
 
 .volume-popover {
   position-anchor: --audio-volume;
+  .volume-num {
+    width: 5ch;
+    text-align: center;
+  }
 }
 
 .speed-popover {
   position-anchor: --audio-speed;
+  .speed-num {
+    width: 4ch;
+    text-align: center;
+  }
+}
+.info-popover {
+  position-anchor: --audio-info;
+  left: auto;
+  right: anchor(right);
+  transform: none;
+  width: 300px;
+  padding: 0.75rem;
+  padding-top: 0.75rem;
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  h3 {
+    margin: 0;
+  }
+  h4 {
+    margin: 0;
+    font-size: var(--small-text);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    > span {
+      text-box-trim: trim-end;
+    }
+  }
+  .description {
+    color: var(--text-secondary);
+    font-size: var(--small-text);
+  }
+  .section {
+    margin-bottom: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .variants {
+    display: flex;
+    gap: 0.3rem;
+    > button {
+      padding: 0.075rem 0.3rem;
+      border-radius: 12px;
+      background: var(--background);
+      font-size: var(--small-text);
+      &.active {
+        background: var(--primary);
+      }
+    }
+  }
 }
 
 .error {

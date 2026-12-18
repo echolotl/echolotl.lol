@@ -556,6 +556,7 @@ const { data: allArtworks } = await useAsyncData(
       modified_at: audio.modified_at,
       character: audio.character,
       title: audio.title,
+      description: audio.description,
       tags: audio.tags,
       pinned: audio.pinned,
       artist: audio.artist && { name: audio.artist.name },

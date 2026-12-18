@@ -91,6 +91,7 @@ export type ArtAudioArchiveEntry = Pick<
   | "modified_at"
   | "character"
   | "title"
+  | "description"
   | "tags"
   | "pinned"
   | "artist"

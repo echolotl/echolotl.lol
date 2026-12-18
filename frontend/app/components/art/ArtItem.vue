@@ -19,11 +19,24 @@
       @mouseenter="hasInteracted = true"
       @focusin="hasInteracted = true"
     >
-      <AudioArtItem
-        v-if="isAudioArt"
-        :artwork="artwork as ArtAudio"
-        @dimensions="emit('dimensions', $event)"
-      />
+      <div v-if="isAudioArt" class="image" :title="artwork.title">
+        <div class="image-outline" aria-hidden="true"></div>
+        <div class="image-layer">
+          <div
+            class="image-content"
+            :class="{ 'has-metadata': showMetadata && hasMetadata }"
+            :style="{
+              aspectRatio: '2',
+              '--metadata-width': `${metadataCount * 24 + 8}px`,
+            }"
+          >
+            <AudioArtItem
+              :artwork="artwork as ArtAudio"
+              @dimensions="emit('dimensions', $event)"
+            />
+          </div>
+        </div>
+      </div>
       <div v-else class="image" :title="artwork.title">
         <div class="image-outline" aria-hidden="true"></div>
         <div class="image-layer">
@@ -47,40 +60,43 @@
             <span v-else class="image-error lotl-font">error :(</span>
           </div>
         </div>
-        <div v-if="!isAudioArt && showMetadata && hasMetadata" class="metadata">
-          <div
-            v-if="artwork.character && showCharacterBadge"
-            class="metadata-icon"
-            title="Character"
-          >
-            <Icon icon="character" />
-          </div>
-          <div v-if="artwork.pinned" class="metadata-icon" title="Pinned">
-            <Icon icon="pin" />
-          </div>
-          <div v-if="hasSketch" class="metadata-icon" title="Sketch">
-            <Icon icon="sketch" />
-          </div>
-          <div v-if="hasVariants" class="metadata-icon" title="Has Variants">
-            <Icon icon="layers" />
-          </div>
-          <div
-            v-if="hasMultipleImages"
-            class="metadata-icon"
-            title="Multiple Images"
-          >
-            <Icon icon="images" />
-          </div>
-          <div
-            v-if="!isEcholotlArtwork(props.artwork)"
-            class="metadata-icon"
-            title="Non-echolotl Artwork"
-          >
-            <Icon icon="other" />
-          </div>
-          <div v-if="hasNsfw" class="metadata-icon" title="NSFW Content">
-            <Icon icon="r18" />
-          </div>
+      </div>
+      <div v-if="showMetadata && hasMetadata" class="metadata">
+        <div v-if="isAudioArt" class="metadata-icon" title="Audio Artwork">
+          <Icon icon="music-note" />
+        </div>
+        <div
+          v-if="artwork.character && showCharacterBadge"
+          class="metadata-icon"
+          title="Character"
+        >
+          <Icon icon="character" />
+        </div>
+        <div v-if="artwork.pinned" class="metadata-icon" title="Pinned">
+          <Icon icon="pin" />
+        </div>
+        <div v-if="hasSketch" class="metadata-icon" title="Sketch">
+          <Icon icon="sketch" />
+        </div>
+        <div v-if="hasVariants" class="metadata-icon" title="Has Variants">
+          <Icon icon="layers" />
+        </div>
+        <div
+          v-if="hasMultipleImages"
+          class="metadata-icon"
+          title="Multiple Images"
+        >
+          <Icon icon="images" />
+        </div>
+        <div
+          v-if="!isEcholotlArtwork(props.artwork)"
+          class="metadata-icon"
+          title="Non-echolotl Artwork"
+        >
+          <Icon icon="other" />
+        </div>
+        <div v-if="hasNsfw" class="metadata-icon" title="NSFW Content">
+          <Icon icon="r18" />
         </div>
       </div>
     </component>

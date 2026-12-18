@@ -14,6 +14,10 @@ export function useAudioPlayer() {
   const paused = useState("audio-player:paused", () => true);
   const loading = useState("audio-player:loading", () => false);
   const error = useState("audio-player:error", () => "");
+  const selectedVariantIndex = useState<number | null>(
+    "audio-player:selected-variant",
+    () => null,
+  );
 
   const progress = useState("audio-player:progress", () => 0);
   const volume = useState("audio-player:volume", () => 1);
@@ -116,8 +120,21 @@ export function useAudioPlayer() {
     }
 
     if (currentlyPlaying.value?.audio_url !== artwork.audio_url) {
+      selectedVariantIndex.value = null;
+    }
+    const source =
+      selectedVariantIndex.value === null
+        ? artwork.audio_url
+        : artwork.variants?.[selectedVariantIndex.value]?.audio_url;
+    if (!source) {
+      error.value = "Selected audio variant is not available.";
+      return;
+    }
+    if (audio.getAttribute("src") !== source) {
       audio.pause();
-      audio.src = artwork.audio_url;
+      audio.setAttribute("src", source);
+      progress.value = 0;
+      bufferedRanges.value = [];
     }
 
     currentlyPlaying.value = artwork;
@@ -132,6 +149,30 @@ export function useAudioPlayer() {
       error.value = "Unable to play audio.";
     } finally {
       if (request === playRequest) loading.value = false;
+    }
+  }
+
+  function selectVariant(index: number | null) {
+    const artwork = currentlyPlaying.value;
+    if (!artwork || index === selectedVariantIndex.value) return;
+    const source = index === null ? artwork.audio_url : artwork.variants?.[index]?.audio_url;
+    if (!source) {
+      error.value = "Selected audio variant is not available.";
+      return;
+    }
+
+    selectedVariantIndex.value = index;
+    if (!paused.value) {
+      void playSong(artwork);
+    } else if (activeAudio) {
+      ++playRequest;
+      activeAudio.setAttribute("src", source);
+      activeAudio.load();
+      progress.value = 0;
+      bufferedRanges.value = [];
+      error.value = "";
+    } else {
+      error.value = "Audio player is not available.";
     }
   }
 
@@ -150,6 +191,7 @@ export function useAudioPlayer() {
       activeAudio.load();
     }
     currentlyPlaying.value = null;
+    selectedVariantIndex.value = null;
     paused.value = true;
     loading.value = false;
     error.value = "";
@@ -158,6 +200,8 @@ export function useAudioPlayer() {
   return {
     setAudioElement,
     playSong,
+    selectVariant,
+    selectedVariantIndex,
     pause,
     stopSong,
     seek,
