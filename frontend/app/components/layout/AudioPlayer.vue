@@ -16,7 +16,11 @@
     <div v-if="error" class="error" role="alert">{{ error }}</div>
     <div class="controls">
       <div class="progress-container">
-        <span class="time lotl-font"
+        <span
+          class="time"
+          :style="{
+            width: `${formatDuration(audioElement?.duration).length}ch`,
+          }"
           ><SlotText
             :text="formatDuration(audioElement?.currentTime)"
             :options="{ skipUnchanged: true }"
@@ -26,24 +30,23 @@
           :min="0"
           :max="100"
           :step="0.1"
-          v-model="progress"
+          :model-value="displayedProgress"
           thumb-border-color="var(--surface)"
           track-background="transparent"
-          @update:model-value="seek"
+          @update:model-value="seekPreview = $event"
+          @change="commitSeek"
         >
-          <template #track>
+          <template #track="{ dragging }">
             <ProgressBar
               label="Playback progress"
-              :value="progress"
-              :animated="!paused"
+              :value="displayedProgress"
+              :animated="!paused && !dragging"
               :track-background="progressTrackBackground"
               aria-hidden="true"
             />
           </template>
         </Slider>
-        <span class="time lotl-font">{{
-          formatDuration(audioElement?.duration)
-        }}</span>
+        <span class="time">{{ formatDuration(audioElement?.duration) }}</span>
       </div>
 
       <button v-if="currentlyPlaying" type="button" @click="togglePlayback">
@@ -208,6 +211,14 @@ const {
 const { url: filterUrl } = useSketchFilter({ color: "var(--surface)" });
 const { theme } = useTheme();
 const router = useRouter();
+const seekPreview = ref<number | null>(null);
+const displayedProgress = computed(() => seekPreview.value ?? progress.value);
+
+function commitSeek(value: number) {
+  progress.value = value;
+  seek(value);
+  seekPreview.value = null;
+}
 
 function goToArtWithTag(tag: string) {
   router.push({ path: "/art", query: { tags: tag } });
@@ -248,7 +259,7 @@ onBeforeUnmount(() => {
   bottom: 1rem;
   z-index: 100;
   background: var(--surface);
-  padding: 0.5rem;
+  padding: 0.3rem;
   border-radius: 9999px;
   display: flex;
   align-items: center;
@@ -323,6 +334,11 @@ onBeforeUnmount(() => {
     .time {
       font-size: var(--small-text);
       color: var(--text-secondary);
+      flex: none;
+      white-space: nowrap;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
     }
   }
   button {

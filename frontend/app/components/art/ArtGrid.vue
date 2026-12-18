@@ -78,8 +78,7 @@ watchEffect(() => {
   if (
     !initialLayoutReady.value &&
     gridWidth.value > 0 &&
-    props.artworks.length > 0 &&
-    props.artworks.every((artwork) => aspectRatios.has(artwork.slug))
+    props.artworks.length > 0
   ) {
     initialLayoutReady.value = true;
   }

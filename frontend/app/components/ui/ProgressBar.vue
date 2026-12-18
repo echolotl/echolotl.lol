@@ -103,7 +103,7 @@ const currentAmplitude = ref(0);
 const path = computed(() => {
   const activeWidth = (width.value * percentage.value) / 100;
   const start = Math.min(props.thickness / 2, activeWidth / 2);
-  const end = activeWidth - start;
+  const end = activeWidth - start - props.thickness / 2 - 3;
   const center = height.value / 2;
   const frequency = (2 * Math.PI) / props.wavelength;
   const y = (x: number) =>

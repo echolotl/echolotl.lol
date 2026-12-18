@@ -54,6 +54,8 @@
               :src="imageSource"
               :class="{ blurred: hasNsfw }"
               alt=""
+              loading="lazy"
+              decoding="async"
               @load="onImageLoad"
               @error="onImageError"
             />
@@ -232,7 +234,6 @@ const hasMultipleImages = computed(() => {
   width: 100%;
   transform-origin: center;
   transition: transform 0.3s ease-out;
-  will-change: transform filter;
 
   & .image {
     width: 100%;
@@ -300,7 +301,6 @@ const hasMultipleImages = computed(() => {
     width: 100%;
     height: auto;
     display: block;
-    will-change: transform filter;
 
     &.blurred {
       filter: url(#tiled);

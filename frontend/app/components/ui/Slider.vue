@@ -19,10 +19,13 @@
     @keydown="handleKeydown"
   >
     <div class="track" :style="{ background: trackBackground }">
-      <div class="track-content"><slot name="track"></slot></div>
+      <div class="track-content">
+        <slot name="track" :dragging="dragging"></slot>
+      </div>
     </div>
     <div
       class="thumb"
+      :class="{ dragging: dragging }"
       :style="{
         [vertical ? 'bottom' : 'left']: percentage + '%',
         background: thumbColor,
@@ -57,14 +60,21 @@ const props = withDefaults(
 );
 
 const model = defineModel<number>({ required: true });
+const emit = defineEmits<{
+  change: [value: number];
+}>();
 const percentage = computed(
   () => ((model.value - props.min) / (props.max - props.min)) * 100,
 );
 const usingPointer = ref(false);
+const dragging = ref(false);
 let heldPointerId: number | null = null;
+let pointerValue = model.value;
 
 function setValue(value: number) {
-  model.value = Math.min(props.max, Math.max(props.min, value));
+  const clamped = Math.min(props.max, Math.max(props.min, value));
+  model.value = clamped;
+  return clamped;
 }
 
 function updateFromPointer(event: PointerEvent) {
@@ -78,11 +88,13 @@ function updateFromPointer(event: PointerEvent) {
       props.min + Math.round((value - props.min) / props.step) * props.step;
     value = Number(value.toFixed(10));
   }
-  setValue(value);
+  pointerValue = setValue(value);
 }
 
 function handlePointerDown(event: PointerEvent) {
+  if (heldPointerId !== null) return;
   usingPointer.value = true;
+  dragging.value = true;
   heldPointerId = event.pointerId;
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   updateFromPointer(event);
@@ -93,32 +105,39 @@ function handlePointerMove(event: PointerEvent) {
 }
 
 function handlePointerUp(event: PointerEvent) {
-  if (heldPointerId === event.pointerId) heldPointerId = null;
+  if (heldPointerId === event.pointerId) {
+    if (event.type === "pointerup") updateFromPointer(event);
+    heldPointerId = null;
+    dragging.value = false;
+    emit("change", pointerValue);
+  }
 }
 
 function handleKeydown(event: KeyboardEvent) {
   usingPointer.value = false;
   const step =
     (props.step ?? (props.max - props.min) / 100) * (event.shiftKey ? 10 : 1);
+  let value: number;
   switch (event.key) {
     case "ArrowLeft":
     case "ArrowDown":
-      setValue(Number((model.value - step).toFixed(10)));
+      value = Number((model.value - step).toFixed(10));
       break;
     case "ArrowRight":
     case "ArrowUp":
-      setValue(Number((model.value + step).toFixed(10)));
+      value = Number((model.value + step).toFixed(10));
       break;
     case "Home":
-      setValue(props.min);
+      value = props.min;
       break;
     case "End":
-      setValue(props.max);
+      value = props.max;
       break;
     default:
       return;
   }
   event.preventDefault();
+  emit("change", setValue(value));
 }
 </script>
 
@@ -155,7 +174,13 @@ function handleKeydown(event: KeyboardEvent) {
   width: 8px;
   height: 24px;
   border-radius: 9999px;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    width 0.2s ease,
+    height 0.2s ease;
+  &.dragging {
+    width: 4px;
+  }
 }
 
 .track-content {
@@ -185,6 +210,10 @@ function handleKeydown(event: KeyboardEvent) {
   transform: translate(-50%, 50%);
   width: 24px;
   height: 8px;
+}
+
+.vertical .thumb.dragging {
+  height: 4px;
 }
 
 .circle .thumb {

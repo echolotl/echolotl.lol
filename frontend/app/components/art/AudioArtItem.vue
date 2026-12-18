@@ -133,7 +133,6 @@ onMounted(() => {
     width: 90%;
     height: 64px;
     bottom: 12px;
-    left: 20%;
   }
   .info {
     position: absolute;
