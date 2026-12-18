@@ -8,7 +8,9 @@
     :style="{ '--filter-url': filterUrl }"
   >
     <div class="info five-x-seven-font">
-      <div class="title">{{ props.artwork.title }}</div>
+      <div class="title" :title="props.artwork.title">
+        {{ props.artwork.title }}
+      </div>
       <div v-if="duration !== null" class="duration">
         {{ formatDuration(duration) }}
       </div>
@@ -145,6 +147,15 @@ onMounted(() => {
     justify-content: flex-start;
     flex-direction: column;
     gap: 0.25rem;
+  }
+
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .duration {

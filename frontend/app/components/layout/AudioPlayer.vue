@@ -455,4 +455,49 @@ onBeforeUnmount(() => {
     opacity: 0.8;
   }
 }
+
+@media (max-width: 768px) {
+  .audio-player {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+  }
+
+  .music-deco {
+    display: none;
+  }
+
+  .title {
+    position: relative;
+    margin: 0;
+    text-align: center;
+  }
+
+  .controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    .progress-container {
+      order: -1;
+      flex: 1 1 100%;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+
+      :deep(.slider) {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
+    }
+  }
+}
 </style>

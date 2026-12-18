@@ -27,6 +27,7 @@
             filters.generalArt ||
             filters.gallery ||
             filters.variants ||
+            filters.music ||
             filters.title ||
             tagInput.trim() !== '' ||
             filters.tags.length > 0 ||
@@ -115,6 +116,21 @@
                 />
                 Has Variants
                 <Icon icon="layers" />
+              </label>
+              <label
+                :class="{
+                  selected: filters.music,
+                  'anti-filter': isMetadataFilterExcluded('music'),
+                }"
+              >
+                <input
+                  type="checkbox"
+                  :checked="filters.music"
+                  :indeterminate="isMetadataFilterExcluded('music')"
+                  @click.prevent="cycleMetadataFilter('music')"
+                />
+                Music
+                <Icon icon="music-note" />
               </label>
             </fieldset>
           </div>
@@ -259,8 +275,13 @@ import { getArtworks, getAudioArtworks } from "~/utils/art";
 type SortBy = "created" | "added" | "alphabetical" | "whatever";
 /** The types of artworks that exist */
 type ArtworkTypeFilter = "generalArt" | "characterArt";
-type MetadataFilter = "sketches" | "gallery" | "variants";
-const METADATA_FILTERS: MetadataFilter[] = ["sketches", "gallery", "variants"];
+type MetadataFilter = "sketches" | "gallery" | "variants" | "music";
+const METADATA_FILTERS: MetadataFilter[] = [
+  "sketches",
+  "gallery",
+  "variants",
+  "music",
+];
 
 /** The filters applied to the artwork list */
 interface Filters {
@@ -272,6 +293,7 @@ interface Filters {
   generalArt: boolean;
   gallery: boolean;
   variants: boolean;
+  music: boolean;
   tags: string[];
 }
 
@@ -280,7 +302,7 @@ const router = useRouter();
 
 /** 
  * Boolean filters are encoded into the query parameters using a bitmask as follows:
- * sketches, nsfw, characterArt, generalArt, gallery, variants
+ * sketches, nsfw, characterArt, generalArt, gallery, variants, music
  */
 const FILTER_BITS: Array<keyof Omit<Filters, "title" | "tags">> = [
   "sketches",
@@ -289,6 +311,7 @@ const FILTER_BITS: Array<keyof Omit<Filters, "title" | "tags">> = [
   "generalArt",
   "gallery",
   "variants",
+  "music",
 ];
 
 /** Utility function to get the tags from the query parameter as strings*/
@@ -327,6 +350,7 @@ const filters = ref<Filters>({
   generalArt: false,
   gallery: false,
   variants: false,
+  music: false,
   sortBy:
     typeof route.query.sort === "string" &&
     ["created", "added", "alphabetical", "whatever"].includes(route.query.sort)
@@ -486,6 +510,7 @@ const FILTER_NAMES: Record<keyof Omit<Filters, "tags" | "sortBy">, string> = {
   generalArt: "General Art",
   gallery: "Galleries",
   variants: "Variants",
+  music: "Music",
 };
 
 const activeFilters = computed(() =>
@@ -587,6 +612,7 @@ const filteredArtworks = computed(() => {
       "related_characters" in artwork ? artwork.related_characters : undefined;
     const isSketch = "sketch" in artwork && !!artwork.sketch;
     const isNsfw = "nsfw" in artwork && !!artwork.nsfw;
+    const isMusic = "audio_url" in artwork;
 
     // For each comment it explains why an artwork is filtered out:
 
@@ -647,6 +673,14 @@ const filteredArtworks = computed(() => {
     if (
       (filters.value.variants && !hasVariants) ||
       (isMetadataFilterExcluded("variants") && hasVariants)
+    ) {
+      return false;
+    }
+
+    // If the music filter is applied and this is not audio artwork, or if the music filter is excluded and this is audio artwork
+    if (
+      (filters.value.music && !isMusic) ||
+      (isMetadataFilterExcluded("music") && isMusic)
     ) {
       return false;
     }

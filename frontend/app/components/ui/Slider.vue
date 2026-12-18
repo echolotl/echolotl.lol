@@ -15,6 +15,7 @@
     @pointerup="handlePointerUp"
     @pointercancel="handlePointerUp"
     @lostpointercapture="handlePointerUp"
+    @dragstart.prevent
     @keydown="handleKeydown"
   >
     <div class="track" :style="{ background: trackBackground }">
@@ -128,6 +129,7 @@ function handleKeydown(event: KeyboardEvent) {
   width: 175px;
   height: 20px;
   touch-action: none;
+  user-select: none;
   cursor: pointer;
 }
 
