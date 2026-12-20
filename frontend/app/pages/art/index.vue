@@ -251,7 +251,12 @@
       </div>
     </div>
 
-    <ArtGrid :artworks="filteredArtworks" show-metadata show-character-badge />
+    <ArtGrid
+      :artworks="filteredArtworks"
+      :sorted="filters.sortBy"
+      show-metadata
+      show-character-badge
+    />
     <SplashText />
     <AgeGateModal v-model="ageGateOpen" @confirm="filters.nsfw = true" />
   </div>
@@ -265,14 +270,9 @@ import ArtGrid from "~/components/art/ArtGrid.vue";
 import AgeGateModal from "~/components/art/AgeGateModal.vue";
 import { useAgeVerification } from "../../composables/useAgeVerification";
 import ActivityHeatmap from "~/components/ui/ActivityHeatmap.vue";
-import type {
-  ArtArchiveEntry,
-  ArtAudioArchiveEntry,
-} from "~~/types";
+import type { ArtArchiveEntry, ArtAudioArchiveEntry, SortBy } from "~~/types";
 import { getArtworks, getAudioArtworks } from "~/utils/art";
 
-/** The sorting options for artworks */
-type SortBy = "created" | "added" | "alphabetical" | "whatever";
 /** The types of artworks that exist */
 type ArtworkTypeFilter = "generalArt" | "characterArt";
 type MetadataFilter = "sketches" | "gallery" | "variants" | "music";
@@ -300,7 +300,7 @@ interface Filters {
 const route = useRoute();
 const router = useRouter();
 
-/** 
+/**
  * Boolean filters are encoded into the query parameters using a bitmask as follows:
  * sketches, nsfw, characterArt, generalArt, gallery, variants, music
  */
@@ -362,7 +362,6 @@ const filters = ref<Filters>({
     ? false
     : (queryFilters.characterArt ?? false),
 });
-
 
 watch(
   [filters, queryExcludedFilters],
@@ -534,7 +533,7 @@ const filtersToText = computed(() => {
         ? `"${filters.value.title}"`
         : activeFilters.value.length === 1
           ? FILTER_NAMES[activeFilters.value[0] as keyof typeof FILTER_NAMES]
-        : `No ${FILTER_NAMES[excludedMetadataFilters.value[0] as keyof typeof FILTER_NAMES]}`
+          : `No ${FILTER_NAMES[excludedMetadataFilters.value[0] as keyof typeof FILTER_NAMES]}`
       : filterCount > 1
         ? `${filterCount} Filters`
         : "";
@@ -558,23 +557,23 @@ const { data: allArtworks } = await useAsyncData(
     ]);
 
     const artworkEntries: ArtArchiveEntry[] = artworks.map((artwork) => ({
-        slug: artwork.slug,
-        created_at: artwork.created_at,
-        modified_at: artwork.modified_at,
-        character: artwork.character,
-        related_characters: artwork.related_characters,
-        title: artwork.title,
-        tags: artwork.tags,
-        pinned: artwork.pinned,
-        artist: artwork.artist && { name: artwork.artist.name },
-        sketch: artwork.sketch,
-        nsfw: artwork.nsfw,
-        imageSource:
-          artwork.images[0]?.thumbnail_url || artwork.images[0]?.image_url,
-        hasGallery: artwork.images.length > 1,
-        hasVariants: artwork.images.some((image) => !!image.variants?.length),
-        firstImageHasVariants: !!artwork.images[0]?.variants?.length,
-      }));
+      slug: artwork.slug,
+      created_at: artwork.created_at,
+      modified_at: artwork.modified_at,
+      character: artwork.character,
+      related_characters: artwork.related_characters,
+      title: artwork.title,
+      tags: artwork.tags,
+      pinned: artwork.pinned,
+      artist: artwork.artist && { name: artwork.artist.name },
+      sketch: artwork.sketch,
+      nsfw: artwork.nsfw,
+      imageSource:
+        artwork.images[0]?.thumbnail_url || artwork.images[0]?.image_url,
+      hasGallery: artwork.images.length > 1,
+      hasVariants: artwork.images.some((image) => !!image.variants?.length),
+      firstImageHasVariants: !!artwork.images[0]?.variants?.length,
+    }));
     const audioEntries: ArtAudioArchiveEntry[] = audioArtworks.map((audio) => ({
       slug: audio.slug,
       created_at: audio.created_at,
@@ -600,10 +599,11 @@ const { data: allArtworks } = await useAsyncData(
   { server: true },
 );
 
-const pinnedArtworks = computed<(ArtArchiveEntry | ArtAudioArchiveEntry)[]>(() =>
-  (allArtworks.value || []).filter(
-    (artwork: ArtArchiveEntry | ArtAudioArchiveEntry) => artwork.pinned,
-  ),
+const pinnedArtworks = computed<(ArtArchiveEntry | ArtAudioArchiveEntry)[]>(
+  () =>
+    (allArtworks.value || []).filter(
+      (artwork: ArtArchiveEntry | ArtAudioArchiveEntry) => artwork.pinned,
+    ),
 );
 
 const filteredArtworks = computed(() => {
@@ -735,7 +735,6 @@ const artActivityData = computed(() => {
     colorsByUnit: { artwork: "var(--primary)" },
   };
 });
-
 
 useSeoMeta({
   title: "Art Archive",

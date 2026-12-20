@@ -139,3 +139,5 @@ export type ThumbnailAnchor =
   | "bottom-left"
   | "bottom"
   | "bottom-right";
+
+export type SortBy = "created" | "added" | "alphabetical" | "whatever";
